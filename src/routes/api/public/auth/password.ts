@@ -40,14 +40,17 @@ export const Route = createFileRoute("/api/public/auth/password")({
 
         /* Log in with email + password — no school-email screen needed.
            Company addresses (CEO, admin, @venduapp.com testers) sign in
-           with the email alone, then confirm the one-time code emailed
+           with the email alone, then tap the sign-in link emailed
            to that address. */
         if (action === "login") {
           const email = normalizeAccessEmail(body["email"]);
           if (!email) return json({ ok: false, message: "Enter your email." }, 400);
+          /* The emailed link returns to the site root, which forwards to the
+             build the request came from — same as the student verify flow. */
+          const origin = new URL(request.url).origin;
 
-          /* Company addresses skip the password, but they still have to open
-             the one-time code we email to that address. */
+          /* Company addresses skip the password, but they still have to tap
+             the sign-in link we email to that address. */
           /* Tester addresses open the on-device demo only: no password, no
              code, and no live session is ever issued for them. */
           if (isDemoOnlyEmail(email)) {
@@ -55,17 +58,17 @@ export const Route = createFileRoute("/api/public/auth/password")({
           }
 
           /* The Founder signs in with a password; with the box left empty we
-             email a one-time code instead (until a password is set). */
+             email a sign-in link instead (until a password is set). */
           if (isFounderEmail(email) && !normalizePassword(body["password"])) {
             await logAttempt(email, "login");
-            const result = await internalCodeRequest(email);
+            const result = await internalCodeRequest(email, `${origin}/`);
             if (!result.ok) return json({ ok: false, message: result.message }, 401);
             return json({ ok: true, email, internal: true, codeSent: true });
           }
 
           if (isInternalEmail(email) && !isFounderEmail(email)) {
             await logAttempt(email, "login");
-            const result = await internalCodeRequest(email);
+            const result = await internalCodeRequest(email, `${origin}/`);
             if (!result.ok) return json({ ok: false, message: result.message }, 401);
             return json({ ok: true, email, internal: true, codeSent: true });
           }
@@ -74,18 +77,6 @@ export const Route = createFileRoute("/api/public/auth/password")({
           if (!password)
             return json({ ok: false, message: "Enter your email and password." }, 400);
           await logAttempt(email, "login");
-          /* Founder: if the password hasn't been set yet (or doesn't match),
-             email a one-time code so she can still get in and set it. */
-          if (isFounderEmail(email)) {
-            const result = await passwordLogin(email, password);
-            if (result.ok) {
-              await touchStudent(email);
-              return json({ ok: true, email, session: result.session });
-            }
-            const code = await internalCodeRequest(email);
-            if (!code.ok) return json({ ok: false, message: result.message }, 401);
-            return json({ ok: true, email, internal: true, codeSent: true, passwordNotSet: true });
-          }
           if (!(await isVerifiedStudent(email)))
             return json(
               {

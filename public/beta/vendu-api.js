@@ -249,6 +249,11 @@
     });
   };
   W.loginPassword = function (email, password, build) {
+    /* Remember which build asked for the link, so the emailed Verify link
+       can return to it (same as W.sendCode). */
+    try {
+      localStorage.setItem("vendu_return_build", build === "beta" ? "beta" : "main");
+    } catch (e) {}
     return post("/api/public/auth/password", {
       action: "login", email: email, password: password, build: build,
     }).then(function (res) {

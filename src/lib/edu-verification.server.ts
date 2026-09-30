@@ -476,10 +476,10 @@ export async function signOutEverywhere(accessToken: string) {
  * prove they own the address by opening the one-time code we email to
  * it. Student (.edu) accounts always type their own password.
  * ------------------------------------------------------------------ */
-export async function internalCodeRequest(email: string) {
+export async function internalCodeRequest(email: string, redirectTo?: string) {
   if (!isInternalEmail(email))
     return { ok: false as const, message: "That address needs a password." };
-  return requestEmailCode(email);
+  return requestEmailCode(email, redirectTo);
 }
 
 export async function internalCodeVerify(email: string, code: string) {
