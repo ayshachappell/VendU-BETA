@@ -1,5 +1,18 @@
 /** Server-only: fetch + parse optional official campus event feeds. */
 
+import bundledEventFeeds from "@/data/campus-event-feeds.json";
+
+type BundledFeed = { domain: string; feed_url: string; feed_type: string };
+
+/** Feeds shipped with the app. A campus listed here self-registers on its
+ *  first Events-tab visit, so it behaves exactly like a manually configured
+ *  feed with zero manual steps. */
+function bundledFeedsFor(domain: string): BundledFeed[] {
+  const all = bundledEventFeeds as BundledFeed[];
+  if (!Array.isArray(all)) return [];
+  return all.filter((f) => f && f.domain === domain && f.feed_url);
+}
+
 export type CampusEvent = {
   external_id: string;
   title: string;
@@ -114,11 +127,34 @@ export async function campusEvents(domain: string): Promise<CampusEvent[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const horizon = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
 
-  const { data: feeds } = await supabaseAdmin
+  const { data: existingFeeds } = await supabaseAdmin
     .from("campus_event_feeds")
     .select("feed_url, feed_type")
     .eq("domain", domain)
     .eq("active", true);
+
+  let feeds = existingFeeds;
+  if (!feeds || !feeds.length) {
+    // Self-seed: register this campus's bundled feed(s) so new schools work
+    // exactly like the manually configured ones.
+    const bundled = bundledFeedsFor(domain);
+    if (bundled.length) {
+      await supabaseAdmin.from("campus_event_feeds").insert(
+        bundled.map((f) => ({
+          domain: f.domain,
+          feed_url: f.feed_url,
+          feed_type: f.feed_type === "localist" ? "localist" : "ics",
+          active: true,
+        })),
+      );
+      const { data: seeded } = await supabaseAdmin
+        .from("campus_event_feeds")
+        .select("feed_url, feed_type")
+        .eq("domain", domain)
+        .eq("active", true);
+      feeds = seeded;
+    }
+  }
 
   if (!feeds || !feeds.length) return [];
 

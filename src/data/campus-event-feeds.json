@@ -1,0 +1,687 @@
+[
+  {
+    "domain": "agnesscott.edu",
+    "feed_url": "https://calendar.agnesscott.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "albany.edu",
+    "feed_url": "https://events.albany.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "appstate.edu",
+    "feed_url": "https://calendar.appstate.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "auburn.edu",
+    "feed_url": "https://calendar.auburn.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "bc.edu",
+    "feed_url": "https://events.bc.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "bgsu.edu",
+    "feed_url": "https://events.bgsu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "boisestate.edu",
+    "feed_url": "https://events.boisestate.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "bowdoin.edu",
+    "feed_url": "https://calendar.bowdoin.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "bryant.edu",
+    "feed_url": "https://events.bryant.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "chaminade.edu",
+    "feed_url": "https://events.chaminade.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "chatham.edu",
+    "feed_url": "https://events.chatham.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "colgate.edu",
+    "feed_url": "https://calendar.colgate.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "colorado.edu",
+    "feed_url": "https://calendar.colorado.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "cornell.edu",
+    "feed_url": "https://events.cornell.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "cortland.edu",
+    "feed_url": "https://events.cortland.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "cuanschutz.edu",
+    "feed_url": "https://calendar.cuanschutz.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "depaul.edu",
+    "feed_url": "https://events.depaul.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "drake.edu",
+    "feed_url": "https://calendar.drake.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "easternct.edu",
+    "feed_url": "https://events.easternct.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "ecu.edu",
+    "feed_url": "https://calendar.ecu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "emmanuel.edu",
+    "feed_url": "https://events.emmanuel.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "emporia.edu",
+    "feed_url": "https://calendar.emporia.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "fairfield.edu",
+    "feed_url": "https://events.fairfield.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "famu.edu",
+    "feed_url": "https://calendar.famu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "fau.edu",
+    "feed_url": "https://calendar.fau.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "fordham.edu",
+    "feed_url": "https://calendar.fordham.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "fredonia.edu",
+    "feed_url": "https://events.fredonia.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "fsu.edu",
+    "feed_url": "https://calendar.fsu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "geneseo.edu",
+    "feed_url": "https://events.geneseo.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "georgiasouthern.edu",
+    "feed_url": "https://calendar.georgiasouthern.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "goucher.edu",
+    "feed_url": "https://events.goucher.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "gsu.edu",
+    "feed_url": "https://georgiastate.enterprise.localist.com/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "gvsu.edu",
+    "feed_url": "https://calendar.gvsu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "gwu.edu",
+    "feed_url": "https://calendar.gwu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "hamptonu.edu",
+    "feed_url": "https://calendar.hamptonu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "harpercollege.edu",
+    "feed_url": "https://events.harpercollege.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "highpoint.edu",
+    "feed_url": "https://events.highpoint.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "hope.edu",
+    "feed_url": "https://calendar.hope.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "howard.edu",
+    "feed_url": "https://events.howard.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "ithaca.edu",
+    "feed_url": "https://events.ithaca.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "k-state.edu",
+    "feed_url": "https://events.k-state.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "kennesaw.edu",
+    "feed_url": "https://calendar.kennesaw.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "ku.edu",
+    "feed_url": "https://calendar.ku.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "lasell.edu",
+    "feed_url": "https://events.lasell.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "lmunet.edu",
+    "feed_url": "https://calendar.lmunet.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "lonestar.edu",
+    "feed_url": "https://events.lonestar.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "lr.edu",
+    "feed_url": "https://calendar.lr.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "lsu.edu",
+    "feed_url": "https://calendar.lsu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "luc.edu",
+    "feed_url": "https://events.luc.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "macomb.edu",
+    "feed_url": "https://events.macomb.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "marshall.edu",
+    "feed_url": "https://events.marshall.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "mdc.edu",
+    "feed_url": "https://calendar.mdc.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "mercer.edu",
+    "feed_url": "https://events.mercer.edu/events/?ical=1",
+    "feed_type": "ics"
+  },
+  {
+    "domain": "miami.edu",
+    "feed_url": "https://events.miami.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "miamioh.edu",
+    "feed_url": "https://events.miamioh.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "millsaps.edu",
+    "feed_url": "https://calendar.millsaps.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "msmc.edu",
+    "feed_url": "https://events.msmc.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "mst.edu",
+    "feed_url": "https://calendar.mst.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "mtu.edu",
+    "feed_url": "https://events.mtu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "ncsu.edu",
+    "feed_url": "https://calendar.ncsu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "newhaven.edu",
+    "feed_url": "https://events.newhaven.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "niu.edu",
+    "feed_url": "https://calendar.niu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "northeastern.edu",
+    "feed_url": "https://calendar.northeastern.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "northlandcollege.edu",
+    "feed_url": "https://events.northlandcollege.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "northwood.edu",
+    "feed_url": "https://calendar.northwood.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "nsu.edu",
+    "feed_url": "https://events.nsu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "oberlin.edu",
+    "feed_url": "https://calendar.oberlin.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "ohio.edu",
+    "feed_url": "https://calendar.ohio.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "okbu.edu",
+    "feed_url": "https://events.okbu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "okstate.edu",
+    "feed_url": "https://events.okstate.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "oregonstate.edu",
+    "feed_url": "https://events.oregonstate.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "oswego.edu",
+    "feed_url": "https://calendar.oswego.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "pitt.edu",
+    "feed_url": "https://calendar.pitt.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "puc.edu",
+    "feed_url": "https://events.puc.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "purdue.edu",
+    "feed_url": "https://events.purdue.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "rochester.edu",
+    "feed_url": "https://events.rochester.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "seattleu.edu",
+    "feed_url": "https://events.seattleu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "shsu.edu",
+    "feed_url": "https://events.shsu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "sjc.edu",
+    "feed_url": "https://events.sjc.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "sjsu.edu",
+    "feed_url": "https://events.sjsu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "sou.edu",
+    "feed_url": "https://events.sou.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "stanford.edu",
+    "feed_url": "https://events.stanford.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "stephens.edu",
+    "feed_url": "https://calendar.stephens.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "stmarytx.edu",
+    "feed_url": "https://calendar.stmarytx.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "suffolk.edu",
+    "feed_url": "https://events.suffolk.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "swcciowa.edu",
+    "feed_url": "https://calendar.swcciowa.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "tamucc.edu",
+    "feed_url": "https://calendar.tamucc.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "tamuk.edu",
+    "feed_url": "https://calendar.tamuk.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "tccd.edu",
+    "feed_url": "https://calendar.tccd.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "tcu.edu",
+    "feed_url": "https://calendar.tcu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "towson.edu",
+    "feed_url": "https://events.towson.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "tri-c.edu",
+    "feed_url": "https://events.tri-c.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "trinity.edu",
+    "feed_url": "https://events.trinity.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "tuskegee.edu",
+    "feed_url": "https://www.tuskegee.edu/events/_data/current.ics",
+    "feed_type": "ics"
+  },
+  {
+    "domain": "twu.edu",
+    "feed_url": "https://events.twu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "ua.edu",
+    "feed_url": "https://calendar.ua.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "uab.edu",
+    "feed_url": "https://calendar.uab.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "ucr.edu",
+    "feed_url": "https://events.ucr.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "ucsd.edu",
+    "feed_url": "https://calendar.ucsd.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "ucsf.edu",
+    "feed_url": "https://calendar.ucsf.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "udallas.edu",
+    "feed_url": "https://calendar.udallas.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "udel.edu",
+    "feed_url": "https://events.udel.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "uga.edu",
+    "feed_url": "https://calendar.uga.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "uiw.edu",
+    "feed_url": "https://events.uiw.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "umass.edu",
+    "feed_url": "https://events.umass.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "umsl.edu",
+    "feed_url": "https://calendar.umsl.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "unc.edu",
+    "feed_url": "https://calendar.unc.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "und.edu",
+    "feed_url": "https://calendar.und.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "unf.edu",
+    "feed_url": "https://events.unf.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "unomaha.edu",
+    "feed_url": "https://events.unomaha.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "unr.edu",
+    "feed_url": "https://events.unr.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "unt.edu",
+    "feed_url": "https://calendar.unt.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "uoregon.edu",
+    "feed_url": "https://calendar.uoregon.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "up.edu",
+    "feed_url": "https://calendar.up.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "uri.edu",
+    "feed_url": "https://events.uri.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "usm.edu",
+    "feed_url": "https://calendar.usm.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "uta.edu",
+    "feed_url": "https://events.uta.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "utc.edu",
+    "feed_url": "https://calendar.utc.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "utdallas.edu",
+    "feed_url": "https://calendar.utdallas.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "utexas.edu",
+    "feed_url": "https://calendar.utexas.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "utk.edu",
+    "feed_url": "https://calendar.utk.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "utmb.edu",
+    "feed_url": "https://events.utmb.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "utrgv.edu",
+    "feed_url": "https://calendar.utrgv.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "utsouthwestern.edu",
+    "feed_url": "https://events.utsouthwestern.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "uttyler.edu",
+    "feed_url": "https://calendar.uttyler.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "uvm.edu",
+    "feed_url": "https://events.uvm.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "uwf.edu",
+    "feed_url": "https://events.uwf.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "uwstout.edu",
+    "feed_url": "https://events.uwstout.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "vcu.edu",
+    "feed_url": "https://calendar.vcu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "warren-wilson.edu",
+    "feed_url": "https://events.warren-wilson.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "waubonsee.edu",
+    "feed_url": "https://calendar.waubonsee.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "webster.edu",
+    "feed_url": "https://events.webster.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "western.edu",
+    "feed_url": "https://events.western.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "wfu.edu",
+    "feed_url": "https://events.wfu.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "whitman.edu",
+    "feed_url": "https://calendar.whitman.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "yale.edu",
+    "feed_url": "https://events.yale.edu/api/2/events",
+    "feed_type": "localist"
+  },
+  {
+    "domain": "yhc.edu",
+    "feed_url": "https://calendar.yhc.edu/api/2/events",
+    "feed_type": "localist"
+  }
+]
