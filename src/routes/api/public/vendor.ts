@@ -244,6 +244,12 @@ export const Route = createFileRoute("/api/public/vendor")({
             return json({ ok: false, message: "Could not publish your storefront." }, 500);
           const vendorId = saved["id"] as string;
 
+          /* Founder's VendU is always boosted: it rides the Featured rotation
+             at every school without needing the top spot. */
+          if (isFounderEmail(email)) {
+            await supabaseAdmin.from("vendors").update({ boosted: true }).eq("id", vendorId);
+          }
+
           if (Array.isArray(raw["services"])) {
             const services = (raw["services"] as ServiceIn[]).slice(0, 30);
             await supabaseAdmin.from("vendor_services").delete().eq("vendor_id", vendorId);
