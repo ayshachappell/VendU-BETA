@@ -442,6 +442,9 @@
   W.deletePost = function (postId, build) {
     return authPost("/api/public/feed", { action: "delete", postId: postId, build: build });
   };
+  W.deletePost = function (postId, build) {
+    return authPost("/api/public/feed", { action: "delete", postId: postId, build: build });
+  };
   W.markSold = function (postId, sold, build) {
     return authPost("/api/public/feed", { action: "sold", postId: postId, sold: sold, build: build });
   };

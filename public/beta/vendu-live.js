@@ -152,7 +152,7 @@
       }
       if (!vendor) return;
       FEED.push({
-        id: numId(p.id), uuid: p.id, live: 1, s: vendor.id,
+        id: numId(p.id), uuid: p.id, live: 1, s: vendor.id, mine: isMine(p.authorEmail) ? 1 : 0,
         promo: (p.badges && p.badges[0]) || "",
         when: ago(p.createdAt), ts: Date.parse(p.createdAt || "") || Date.now(),
         text: p.body || p.title, likes: p.likes || 0, liked: !!p.likedByMe,
@@ -354,6 +354,10 @@
   L.comment = function (uuid, text) {
     if (!uuid || !signedIn()) return Promise.resolve();
     return VendU.commentPost(uuid, text, build(), state.isSeller ? "vendor" : "student").catch(function () {});
+  };
+  L.deletePost = function (uuid) {
+    if (!uuid || !signedIn()) return Promise.resolve();
+    return VendU.deletePost(uuid, build()).catch(function () {});
   };
   L.reply = function (uuid, text, replyTo) {
     if (!uuid || !signedIn() || !replyTo) return Promise.resolve();

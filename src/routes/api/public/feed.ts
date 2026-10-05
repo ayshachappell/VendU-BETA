@@ -24,8 +24,19 @@ export const Route = createFileRoute("/api/public/feed")({
         if (action === "list") {
           const domain = safeDomain(raw["domain"]);
           if (!domain) return json({ ok: true, posts: [] });
-          /* Posts drop off the feed after 10 days; sellers keep them on their profile. */
-          const since = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+          /* Posts live 10 days, then are hard-deleted — never merely hidden. */
+          const cutoff = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+          const { data: expired } = await supabaseAdmin
+            .from("posts")
+            .select("id")
+            .lt("created_at", cutoff);
+          const expiredIds = ((expired ?? []) as Record<string, unknown>[]).map((r) => r["id"] as string);
+          if (expiredIds.length) {
+            await supabaseAdmin.from("post_comments").delete().in("post_id", expiredIds);
+            await supabaseAdmin.from("post_likes").delete().in("post_id", expiredIds);
+            await supabaseAdmin.from("posts").delete().in("id", expiredIds);
+          }
+          const since = cutoff;
           const { data } = await supabaseAdmin
             .from("posts")
             .select("*")

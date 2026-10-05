@@ -451,7 +451,7 @@
 
   function cardHTML(st, withDo) {
     return (
-      '<div class="tour-step">Step ' +
+      '<button class="tour-x" data-tour="close" aria-label="Exit tour">\u2715</button><div class="tour-step">Step ' +
       realIndex() +
       " of " +
       realSteps() +
@@ -472,6 +472,8 @@
   }
 
   function wireCard() {
+    var cx = card.querySelector('[data-tour="close"]');
+    if (cx) cx.onclick = function () { end(); };
     var bk = card.querySelector('[data-tour="back"]');
     if (bk) bk.onclick = goBack;
     var nx = card.querySelector('[data-tour="next"]');
@@ -495,7 +497,7 @@
     modal = document.createElement("div");
     modal.className = "tour-modal";
     modal.innerHTML =
-      '<div class="tour-card"><div class="tour-emoji">' +
+      '<div class="tour-card"><button class="tour-x" data-tour="close" aria-label="Exit tour">\u2715</button><div class="tour-emoji">' +
       st.emoji +
       '</div><div class="tour-title">' +
       st.title +
@@ -509,6 +511,8 @@
       "</button></div></div>";
     document.body.appendChild(modal);
     dbgPaint();
+    var mc = modal.querySelector('[data-tour="close"]');
+    if (mc) mc.onclick = function () { end(); };
     var mb = modal.querySelector('[data-tour="back"]');
     if (mb) mb.onclick = goBack;
     modal.querySelector('[data-tour="next"]').onclick = function () {
