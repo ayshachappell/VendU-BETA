@@ -156,7 +156,7 @@
         promo: (p.badges && p.badges[0]) || "",
         when: ago(p.createdAt), ts: Date.parse(p.createdAt || "") || Date.now(),
         text: p.body || p.title, likes: p.likes || 0, liked: !!p.likedByMe,
-        comments: (p.comments || []).map(function (c) { return [c.name || "A student", c.body]; }),
+        comments: (p.comments || []).map(function (c) { return [c.name || "A student", c.body, c.id || "", c.replyTo || ""]; }),
       });
     });
     FEED.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
@@ -354,6 +354,10 @@
   L.comment = function (uuid, text) {
     if (!uuid || !signedIn()) return Promise.resolve();
     return VendU.commentPost(uuid, text, build(), state.isSeller ? "vendor" : "student").catch(function () {});
+  };
+  L.reply = function (uuid, text, replyTo) {
+    if (!uuid || !signedIn() || !replyTo) return Promise.resolve();
+    return VendU.commentPost(uuid, text, build(), state.isSeller ? "vendor" : "student", replyTo).catch(function () {});
   };
 
   /* ---- referrals & charter spots, straight from the backend ---- */

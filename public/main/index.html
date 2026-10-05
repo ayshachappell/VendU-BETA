@@ -115,7 +115,7 @@
   .p-cbox{margin-top:11px;display:flex;gap:8px}
   .p-cbox input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:inherit;font-size:13.5px;outline:0;background:#fff}
   .p-cbox button{border:0;background:var(--violet);color:#fff;border-radius:10px;padding:0 14px;font-weight:700;font-family:inherit;cursor:pointer}
-  .p-comment{font-size:13px;margin-top:9px;line-height:1.4}.p-comment b{font-weight:700}
+  .p-comment{font-size:13px;margin-top:9px;line-height:1.4}.p-comment b{font-weight:700}.p-replylink{color:var(--mist);font-size:12px;font-weight:600;cursor:pointer;margin-left:6px}.p-rep{margin-left:22px;border-left:2px solid #e8e2d9;padding-left:10px}.p-repbox{margin-left:22px;margin-top:6px}
   .detail-hero{background:var(--paper)}
   .store-banner{padding:34px 20px 18px;color:#fff;position:relative;overflow:hidden}
   .store-banner::before{content:"";position:absolute;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%);top:-70px;right:-50px}
@@ -1181,6 +1181,24 @@ function home(){
   wireHome();
 }
 
+function threadedComments(p){
+  var tops=p.comments.filter(function(c){return !c[3];});
+  var reps=p.comments.filter(function(c){return !!c[3];});
+  var shown=state.allC===p.id?tops:tops.slice(-2);
+  return shown.map(function(c){
+    var cid=c[2]||'';
+    var h='<div class="p-comment"><b class="gp-author" data-user="'+esc(c[0])+'\u241f'+esc(c[0]).charAt(0)+'\u241f0" style="cursor:pointer">'+esc(c[0])+'</b> '+esc(c[1]);
+    if(cid)h+=' <span class="p-replylink" data-reply="'+p.id+'\u241f'+cid+'">Reply</span>';
+    h+='</div>';
+    if(cid){
+      h+=reps.filter(function(r){return r[3]===cid;}).map(function(r){
+        return '<div class="p-comment p-rep"><b class="gp-author" data-user="'+esc(r[0])+'\u241f'+esc(r[0]).charAt(0)+'\u241f0" style="cursor:pointer">'+esc(r[0])+'</b> '+esc(r[1])+'</div>';
+      }).join('');
+      if(state.replyTo===cid)h+='<div class="p-cbox p-repbox"><input id="ri'+cid+'" placeholder="Reply to '+esc(c[0])+'\u2026"><button data-sendreply="'+p.id+'\u241f'+cid+'">Post</button></div>';
+    }
+    return h;
+  }).join('');
+}
 function feedBody(){
   const q=state.q.toLowerCase();
   const showSeededEverywhere=!!(state.tester||state.demoContent||state.tourActive);
@@ -1195,7 +1213,7 @@ function feedBody(){
       <div class="p-text">${p.text}</div>
       <div class="p-actions"><div class="p-act ${p.liked?'liked':''}" data-like="${p.id}">${heart(p.liked)} ${p.likes}</div>
         <div class="p-act ${open?'liked':''}" data-cmt="${p.id}">${icon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',17)} ${p.comments.length}${p.comments.length?(open?' · hide':' · view'):''}</div></div>
-      ${open?`${(state.allC===p.id?p.comments:p.comments.slice(-2)).map(c=>`<div class="p-comment"><b class="gp-author" data-user="${esc(c[0])}␟${esc(c[0]).charAt(0)}␟0" style="cursor:pointer">${esc(c[0])}</b> ${esc(c[1])}</div>`).join('')}${p.comments.length>2&&state.allC!==p.id?`<div class="p-moreC" data-allc="${p.id}">View all ${p.comments.length} comments</div>`:''}<div class="p-cbox"><input id="ci${p.id}" placeholder="Add a comment…"><button data-send="${p.id}">Post</button></div>`:''}
+      ${open?`${threadedComments(p)}${p.comments.length>2&&state.allC!==p.id?`<div class="p-moreC" data-allc="${p.id}">View all ${p.comments.length} comments</div>`:''}<div class="p-cbox"><input id="ci${p.id}" placeholder="Add a comment…"><button data-send="${p.id}">Post</button></div>`:''}
     </div>`}).join('')}</div>`;
 }
 
@@ -1251,7 +1269,9 @@ function wireHome(){
   screen.querySelectorAll('[data-like]').forEach(el=>el.onclick=()=>{const p=FEED.find(x=>x.id==el.dataset.like);p.liked=!p.liked;p.likes+=p.liked?1:-1;try{if(p.uuid&&window.VenduLive)VenduLive.like(p.uuid);}catch(e){}refreshFeed();});
   screen.querySelectorAll('[data-cmt]').forEach(el=>el.onclick=()=>{const id=+el.dataset.cmt;state.openC=state.openC===id?0:id;refreshFeed();setTimeout(()=>{const i=document.getElementById('ci'+id);if(i)i.focus();},30);});
   screen.querySelectorAll('[data-allc]').forEach(el=>el.onclick=()=>{state.allC=+el.dataset.allc;refreshFeed();});
-  screen.querySelectorAll('[data-send]').forEach(el=>el.onclick=()=>{const id=+el.dataset.send;const i=document.getElementById('ci'+id);if(i&&i.value.trim()){const _p=FEED.find(x=>x.id===id);_p.comments.push([activeName(),i.value.trim()]);try{if(_p.uuid&&window.VenduLive)VenduLive.comment(_p.uuid,i.value.trim());}catch(e){}state.allC=0;refreshFeed();setTimeout(()=>{const n=document.getElementById('ci'+id);if(n)n.focus();},20);}});
+  screen.querySelectorAll('[data-send]').forEach(el=>el.onclick=()=>{const id=+el.dataset.send;const i=document.getElementById('ci'+id);if(i&&i.value.trim()){const _p=FEED.find(x=>x.id===id);_p.comments.push([activeName(),i.value.trim(),'','']);try{if(_p.uuid&&window.VenduLive)VenduLive.comment(_p.uuid,i.value.trim());}catch(e){}state.allC=0;refreshFeed();setTimeout(()=>{const n=document.getElementById('ci'+id);if(n)n.focus();},20);}});
+  screen.querySelectorAll('[data-reply]').forEach(function(el){el.onclick=function(){var pr=el.dataset.reply.split('\u241f');state.replyTo=pr[1];refreshFeed();setTimeout(function(){var n=document.getElementById('ri'+pr[1]);if(n)n.focus();},60);};});
+  screen.querySelectorAll('[data-sendreply]').forEach(function(el){el.onclick=function(){var pr=el.dataset.sendreply.split('\u241f');var pid=+pr[0],cid=pr[1];var inp=document.getElementById('ri'+cid);var v=inp&&inp.value.trim();if(!v)return;var _p=FEED.find(function(x){return x.id===pid;});if(_p){_p.comments.push([activeName(),v,'',cid]);try{if(_p.uuid&&window.VenduLive)VenduLive.reply(_p.uuid,v,cid);}catch(e){}}state.replyTo=null;state.allC=pid;refreshFeed();};});
   screen.querySelectorAll('[data-lint]').forEach(function(el){el.onclick=function(){state.localInt=state.localInt||{};var k=el.dataset.lint;state.localInt[k]=!state.localInt[k];refreshHomeBody();toast(state.localInt[k]?'You\u2019re interested \u2713':'Interest removed');};});
   screen.querySelectorAll('[data-int]').forEach(function(el){el.onclick=function(){var id=el.dataset.int;var ev=state.events.filter(function(x){return String(x.id)===String(id);})[0];if(ev&&state.tester){ev.interested=!ev.interested;ev.count=Math.max(0,(ev.count||0)+(ev.interested?1:-1));refreshHomeBody();toast(ev.interested?'You’re interested ✓':'Interest removed');return;}if(!ev||!window.VendU||!VendU.eventActivity)return;el.disabled=true;VendU.eventActivity({action:'toggleInterest',eventId:id,actorName:state.studentName||'A student',build:BUILD}).then(function(r){if(!r||!r.ok){toast((r&&r.message)||'Could not update interest.');el.disabled=false;return;}ev.interested=!!r.interested;ev.count=r.count||0;refreshHomeBody();toast(ev.interested?'You’re interested ✓':'Interest removed');});};});
 }
@@ -1308,7 +1328,7 @@ function detail(id){
     if(bm===2)cta=`<button class="btn btn-ghost ${saved?'on':''}" id="saveBtn">${bkIcon}</button><button class="btn btn-primary" id="msgBtn" style="background:${c};color:${tc};display:flex;align-items:center;justify-content:center;gap:7px">${icon(chat,18)} Message ${fn}</button>`;
     else if(bm===1)cta=`<button class="btn btn-ghost ${saved?'on':''}" id="saveBtn">${bkIcon}</button><button class="btn btn-ghost" id="msgBtn">${icon(chat,20)}</button><a class="btn btn-primary" id="bookLink" href="${linkUrl(h.link)}" target="_blank" rel="noopener" style="background:${c};color:${tc};text-decoration:none;text-align:center;line-height:1.6">Book on their site ↗</a>`;
     else cta=`<button class="btn btn-ghost ${saved?'on':''}" id="saveBtn">${bkIcon}</button><button class="btn btn-ghost" id="msgBtn">${icon(chat,20)}</button><button class="btn btn-primary" id="bookBtn" style="background:${c};color:${tc};display:flex;align-items:center;justify-content:center;gap:7px">${icon(cal,18)} Book ${fn}</button>`;}
-  if(fpage)cta='';
+  if(fpage)cta=`<button class="btn btn-ghost ${saved?'on':''}" id="saveBtn">${bkIcon}</button>`;
   screen.innerHTML=`<div class="fade">
     <div class="storefront" style="--profile-color:${c}">
       <div class="roofline"><div class="backbtn" id="back">${icon('<path d="m15 18-6-6 6-6"/>')} Back</div></div>
@@ -1980,7 +2000,7 @@ function profile(){
   const lb=document.getElementById('lbBtn');if(lb)lb.onclick=()=>{state.leaderboard=true;render();try{syncCharters();}catch(e){}};
   const vm=document.getElementById('viewme');if(vm)vm.onclick=()=>openDetail('me');
   var _mt=document.getElementById('moretoggle');if(_mt)_mt.onclick=()=>{state.moreMenu=true;render();screen.scrollTop=0;};
-  screen.querySelectorAll('[data-menu]').forEach(el=>el.onclick=()=>{const m=el.dataset.menu;if(m==='setup'){state.storefrontSetup=true;render();}else if(m==='bookings'){state.bookSet=true;render();}else if(m==='saved'){state.savedView=true;render();}else if(m==='me'){openDetail('me');}else if(m==='boost'){state.boosted=!state.boosted;toast(state.boosted?'⚡ Storefront boosted! Optional upgrade — listing is always free.':'Boost turned off. Your storefront stays free & live.');render();}else if(m==='theme'){state.themeView=true;render();}else if(m==='regular'){state.isSeller=false;state.tab='profile';toast('Vendor mode off — your storefront is saved. Switch back anytime.');render();}else if(m==='myposts'){state.myPostsView=true;render();}else if(m==='tour'){VendU.startTour(true);}else if(m==='support'){window.open('/legal/support.html','_blank','noopener');}else if(m==='privacy'){window.open('/legal/privacy.html','_blank','noopener');}else if(m==='terms'||m==='legal'){window.open('/legal/terms.html','_blank','noopener');}else if(m==='delete'){deleteAccount();}else if(m==='logout'){doLogout();}else if(m==='inbox'){openInbox();}else toast('Opens in the real build ⚙️');});
+  screen.querySelectorAll('[data-menu]').forEach(el=>el.onclick=()=>{const m=el.dataset.menu;if(m==='setup'){state.storefrontSetup=true;render();}else if(m==='bookings'){state.bookSet=true;render();}else if(m==='saved'){state.savedView=true;render();}else if(m==='me'){openDetail('me');}else if(m==='boost'){var _on=!state.boosted;var _apply=function(ok){if(ok){state.boosted=_on;try{var _mh=HUSTLES.filter(function(h){return h.me;})[0];if(_mh)_mh.boost=_on?1:0;}catch(_e){}}toast(ok?(_on?'⚡ Storefront boosted for 72 hours \u2014 everyone sees it first.':'Boost turned off. Your storefront stays free & live.'):'Could not update boost. Check your connection.');render();};try{if(window.VendU&&VendU.boostVendor){VendU.boostVendor(_on,BUILD).then(function(r){_apply(r&&r.ok);}).catch(function(){_apply(false);});}else{_apply(false);}}catch(_e){_apply(false);}}else if(m==='theme'){state.themeView=true;render();}else if(m==='regular'){state.isSeller=false;state.tab='profile';toast('Vendor mode off — your storefront is saved. Switch back anytime.');render();}else if(m==='myposts'){state.myPostsView=true;render();}else if(m==='tour'){VendU.startTour(true);}else if(m==='support'){window.open('/legal/support.html','_blank','noopener');}else if(m==='privacy'){window.open('/legal/privacy.html','_blank','noopener');}else if(m==='terms'||m==='legal'){window.open('/legal/terms.html','_blank','noopener');}else if(m==='delete'){deleteAccount();}else if(m==='logout'){doLogout();}else if(m==='inbox'){openInbox();}else toast('Opens in the real build ⚙️');});
 }
 function lbRows(){return state.lbRows&&state.lbRows.length?state.lbRows.slice():[];}
 function servicesEditor(){state.storefrontSetup=true;state.svcEdit=false;add();}

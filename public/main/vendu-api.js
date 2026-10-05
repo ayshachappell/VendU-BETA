@@ -411,6 +411,9 @@
   W.renameVendor = function (shopName, build) {
     return authPost("/api/public/vendor", { action: "rename", shopName: shopName, build: build });
   };
+  W.boostVendor = function (on, build) {
+    return authPost("/api/public/vendor", { action: on ? "boost" : "unboost", build: build });
+  };
 
   /* ---- real feed: posts, likes, comments ---- */
   W.listFeed = function (domain, build) {
@@ -428,8 +431,10 @@
   W.likePost = function (postId, build) {
     return authPost("/api/public/feed", { action: "like", postId: postId, build: build });
   };
-  W.commentPost = function (postId, text, build, identityMode) {
-    return authPost("/api/public/feed", { action: "comment", postId: postId, body: text, build: build, identityMode: identityMode });
+  W.commentPost = function (postId, text, build, identityMode, replyTo) {
+    var b = { action: "comment", postId: postId, body: text, build: build, identityMode: identityMode };
+    if (replyTo) b.replyTo = replyTo;
+    return authPost("/api/public/feed", b);
   };
   W.deletePost = function (postId, build) {
     return authPost("/api/public/feed", { action: "delete", postId: postId, build: build });

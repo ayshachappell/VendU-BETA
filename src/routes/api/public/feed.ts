@@ -92,6 +92,7 @@ export const Route = createFileRoute("/api/public/feed")({
                     name: c["author_name"] ?? "",
                     body: c["body"],
                     createdAt: c["created_at"],
+                    replyTo: (c["parent_comment_id"] as string | null) ?? null,
                   })),
               };
             }),
@@ -192,6 +193,19 @@ export const Route = createFileRoute("/api/public/feed")({
           const postId = str(raw["postId"], 64);
           const body = str(raw["body"], 600);
           if (!postId || !body) return json({ ok: false, message: "Write a comment first." }, 400);
+          // Replies: parent must be a comment on the same post.
+          let parentId: string | null = null;
+          const replyTo = str(raw["replyTo"], 64);
+          if (replyTo) {
+            const { data: parent } = await supabaseAdmin
+              .from("post_comments")
+              .select("id")
+              .eq("id", replyTo)
+              .eq("post_id", postId)
+              .maybeSingle();
+            if (!parent) return json({ ok: false, message: "That comment is gone." }, 400);
+            parentId = replyTo;
+          }
           const { data } = await supabaseAdmin
             .from("post_comments")
             .insert({
@@ -199,6 +213,7 @@ export const Route = createFileRoute("/api/public/feed")({
               student_email: email,
               author_name: (await savedAuthorName()) || null,
               body,
+              parent_comment_id: parentId,
             })
             .select("id,created_at")
             .maybeSingle();

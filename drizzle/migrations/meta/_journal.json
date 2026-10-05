@@ -50,6 +50,13 @@
       "when": 1790617693308,
       "tag": "0006_founder_tier_audience_photo_links",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791163257814,
+      "tag": "0007_comment_replies_boost_expiry",
+      "breakpoints": true
     }
   ]
 }

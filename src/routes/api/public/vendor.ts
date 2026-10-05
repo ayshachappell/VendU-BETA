@@ -40,8 +40,17 @@ function safeLink(raw: unknown): string | null {
   }
 }
 
-function shapeVendor(
-  v: Record<string, unknown>,
+const BOOST_MS = 72 * 3600 * 1000; // a user boost lasts 72 hours
+
+/** A boost counts while the flag is on and fresh — the Founder's never expires. */
+function boostActive(v: Record<string, unknown>): boolean {
+  if (!v["boosted"]) return false;
+  if (v["founder_page"]) return true;
+  const at = Date.parse(String(v["boosted_at"] ?? ""));
+  return !!at && Date.now() - at < BOOST_MS;
+}
+
+function shapeVendor(  v: Record<string, unknown>,
   services: Record<string, unknown>[],
   photos: Record<string, unknown>[],
   liveByEmail: Map<string, boolean>,
@@ -66,7 +75,7 @@ function shapeVendor(
     pickupLng: v["pickup_lng"] ?? null,
     payments: v["payments"] ?? {},
     socials: socialsByEmail.get(String(v["owner_email"] ?? "").toLowerCase()) ?? {},
-    boosted: !!v["boosted"],
+    boosted: boostActive(v),
     createdAt: v["created_at"],
     services: services
       .filter((s) => s["vendor_id"] === v["id"])
@@ -122,6 +131,14 @@ export const Route = createFileRoute("/api/public/vendor")({
           const { data: vendors } = await q;
           const rows = (vendors ?? []) as Record<string, unknown>[];
           if (!rows.length) return [];
+          // Lazily clear user boosts that aged past 72h (founder exempt).
+          const stale = rows
+            .filter((r) => r["boosted"] && !r["founder_page"] && !boostActive(r))
+            .map((r) => r["id"] as string);
+          if (stale.length) {
+            await supabaseAdmin.from("vendors").update({ boosted: false }).in("id", stale);
+            for (const r of rows) if (stale.includes(r["id"] as string)) r["boosted"] = false;
+          }
           const ids = rows.map((r) => r["id"] as string);
           const [{ data: services }, { data: photos }] = await Promise.all([
             supabaseAdmin
@@ -151,7 +168,7 @@ export const Route = createFileRoute("/api/public/vendor")({
               (p["socials"] && typeof p["socials"] === "object" ? p["socials"] : {}) as Record<string, unknown>,
             ]),
           );
-          return rows.map((r) =>
+          const shaped = rows.map((r) =>
             shapeVendor(
               r,
               (services ?? []) as Record<string, unknown>[],
@@ -160,6 +177,9 @@ export const Route = createFileRoute("/api/public/vendor")({
               socialsByEmail,
             ),
           );
+          // Boosted VendUs first (stable sort keeps updated_at order within each group).
+          shaped.sort((a, b) => Number(b.boosted) - Number(a.boosted));
+          return shaped;
         }
 
         if (action === "list") {
@@ -247,7 +267,10 @@ export const Route = createFileRoute("/api/public/vendor")({
           /* Founder's VendU is always boosted: it rides the Featured rotation
              at every school without needing the top spot. */
           if (isFounderEmail(email)) {
-            await supabaseAdmin.from("vendors").update({ boosted: true }).eq("id", vendorId);
+            await supabaseAdmin
+              .from("vendors")
+              .update({ boosted: true, boosted_at: new Date().toISOString() })
+              .eq("id", vendorId);
           }
 
           if (Array.isArray(raw["services"])) {
@@ -307,6 +330,26 @@ export const Route = createFileRoute("/api/public/vendor")({
             .eq("owner_email", email)
             .eq("build", build);
           return json({ ok: true });
+        }
+
+        if (action === "boost" || action === "unboost") {
+          const on = action === "boost";
+          const { data: mine } = await supabaseAdmin
+            .from("vendors")
+            .select("id")
+            .eq("owner_email", email)
+            .eq("build", build)
+            .maybeSingle();
+          if (!mine) return json({ ok: false, message: "Publish your VendU first." }, 400);
+          const patch = on
+            ? { boosted: true, boosted_at: new Date().toISOString() }
+            : { boosted: false };
+          const { error } = await supabaseAdmin
+            .from("vendors")
+            .update(patch as never)
+            .eq("id", (mine as Record<string, unknown>)["id"] as string);
+          if (error) return json({ ok: false, message: "Could not update boost." }, 500);
+          return json({ ok: true, boosted: on });
         }
 
         return json({ ok: false, message: "Unknown action." }, 400);

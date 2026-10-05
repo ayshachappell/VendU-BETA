@@ -654,6 +654,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          parent_comment_id: string | null
           post_id: string
           student_email: string
         }
@@ -662,6 +663,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          parent_comment_id?: string | null
           post_id: string
           student_email: string
         }
@@ -670,6 +672,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          parent_comment_id?: string | null
           post_id?: string
           student_email?: string
         }
@@ -1099,6 +1102,7 @@ export type Database = {
           avatar_url: string | null
           badges: Json
           boosted: boolean
+          boosted_at: string | null
           build: string
           campus_domain: string
           category: string | null
@@ -1122,6 +1126,7 @@ export type Database = {
           avatar_url?: string | null
           badges?: Json
           boosted?: boolean
+          boosted_at?: string | null
           build?: string
           campus_domain: string
           category?: string | null
@@ -1145,6 +1150,7 @@ export type Database = {
           avatar_url?: string | null
           badges?: Json
           boosted?: boolean
+          boosted_at?: string | null
           build?: string
           campus_domain?: string
           category?: string | null
