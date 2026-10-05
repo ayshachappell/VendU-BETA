@@ -126,13 +126,17 @@ export const Route = createFileRoute("/api/public/feed")({
           const domain = safeDomain(raw["domain"]) || (await homeDomainFor(email));
           if (!domain) return json({ ok: false, message: "Pick your campus first." }, 400);
           /* "All schools" / "Select schools" is Founder-only, checked here on
-             the server so nobody else can post outside their own campus rules. */
+             the server so nobody else can post outside their own campus rules.
+             Founder posts default to all schools; the picker narrows to select
+             schools for the rare exception. */
           const wantsAll = raw["audience"] === "all";
           const pickedDomains = Array.isArray(raw["audienceDomains"])
             ? [...new Set((raw["audienceDomains"] as unknown[]).map((d) => safeDomain(d)).filter(Boolean) as string[])].slice(0, 200)
             : [];
-          if ((wantsAll || pickedDomains.length) && !isFounderEmail(email))
+          const isFounder = isFounderEmail(email);
+          if ((wantsAll || pickedDomains.length) && !isFounder)
             return json({ ok: false, message: "Only the Founder can post to other schools." }, 403);
+          const effectiveAll = wantsAll || (isFounder && !pickedDomains.length);
           const vendorId = str(raw["vendorId"], 64) || null;
           const authorName = await savedAuthorName(vendorId);
           const row = {
@@ -151,8 +155,8 @@ export const Route = createFileRoute("/api/public/feed")({
             vendor_id: vendorId,
             event_id: str(raw["eventId"], 64) || null,
             auto: !!raw["auto"],
-            audience_all: wantsAll,
-            audience_domains: !wantsAll && pickedDomains.length ? pickedDomains : null,
+            audience_all: effectiveAll,
+            audience_domains: !effectiveAll && pickedDomains.length ? pickedDomains : null,
           };
           const { data, error } = await supabaseAdmin
             .from("posts")

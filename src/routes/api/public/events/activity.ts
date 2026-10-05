@@ -138,13 +138,17 @@ export const Route = createFileRoute("/api/public/events/activity")({
           const pickedDomains = Array.isArray(raw.audienceDomains)
             ? [...new Set((raw.audienceDomains as unknown[]).map((d) => safeDomain(d)).filter(Boolean) as string[])].slice(0, 200)
             : [];
-          if ((wantsAll || pickedDomains.length) && !isFounderEmail(email))
+          const isFounder = isFounderEmail(email);
+          if ((wantsAll || pickedDomains.length) && !isFounder)
             return json({ ok: false, message: "Only the Founder can post to other schools." }, 403);
+          /* Founder posts default to all schools; the picker narrows to select
+             schools for the rare exception. */
+          const effectiveAll = wantsAll || (isFounder && !pickedDomains.length);
           const { data, error } = await supabaseAdmin
             .from("campus_events")
             .insert({
-              audience_all: wantsAll,
-              audience_domains: !wantsAll && pickedDomains.length ? pickedDomains : null,
+              audience_all: effectiveAll,
+              audience_domains: !effectiveAll && pickedDomains.length ? pickedDomains : null,
               domain,
               creator_email: email,
               creator_name: creatorName,
