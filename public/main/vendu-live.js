@@ -153,10 +153,11 @@
       if (!vendor) return;
       FEED.push({
         id: numId(p.id), uuid: p.id, live: 1, s: vendor.id, mine: isMine(p.authorEmail) ? 1 : 0,
+        founder: p.founder ? 1 : 0, audAll: !!p.audAll, audDomains: p.audDomains || [],
         promo: (p.badges && p.badges[0]) || "",
         when: ago(p.createdAt), ts: Date.parse(p.createdAt || "") || Date.now(),
         text: p.body || p.title, likes: p.likes || 0, liked: !!p.likedByMe,
-        comments: (p.comments || []).map(function (c) { return [c.name || "A student", c.body, c.id || "", c.replyTo || ""]; }),
+        comments: (p.comments || []).map(function (c) { return [c.name || "A student", c.body, c.id || "", c.replyTo || "", isMine(c.email) ? 1 : 0]; }),
       });
     });
     FEED.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
@@ -358,6 +359,10 @@
   L.deletePost = function (uuid) {
     if (!uuid || !signedIn()) return Promise.resolve();
     return VendU.deletePost(uuid, build()).catch(function () {});
+  };
+  L.deleteComment = function (commentId) {
+    if (!commentId || !signedIn()) return Promise.resolve();
+    return VendU.deleteComment(commentId, build()).catch(function () {});
   };
   L.reply = function (uuid, text, replyTo) {
     if (!uuid || !signedIn() || !replyTo) return Promise.resolve();

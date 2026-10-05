@@ -79,6 +79,8 @@ export const Route = createFileRoute("/api/public/feed")({
                 id: pid,
                 authorEmail: p["author_email"],
                 founder: isFounderEmail(String(p["author_email"] ?? "")),
+                audAll: !!p["audience_all"],
+                audDomains: (p["audience_domains"] as string[] | null) ?? [],
                 authorName: p["author_name"] ?? "",
                 authorAvatar: author?.["avatar_url"] ?? "",
                 authorLive: (Date.parse(String(author?.["last_seen_at"] ?? "")) || 0) > Date.now() - 2 * 60 * 1000,
@@ -229,6 +231,19 @@ export const Route = createFileRoute("/api/public/feed")({
             .select("id,created_at")
             .maybeSingle();
           return json({ ok: true, id: data?.["id"], createdAt: data?.["created_at"] });
+        }
+
+        if (action === "deleteComment") {
+          const commentId = str(raw["commentId"], 64);
+          if (!commentId) return json({ ok: false, message: "Missing comment." }, 400);
+          const { data } = await supabaseAdmin
+            .from("post_comments")
+            .delete()
+            .eq("id", commentId)
+            .eq("student_email", email)
+            .select("id");
+          if (!data?.length) return json({ ok: false, message: "That isn't your comment." }, 403);
+          return json({ ok: true });
         }
 
         if (action === "delete") {
