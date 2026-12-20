@@ -66,5 +66,13 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>VendU uses the camera so you can take photos for your storefront, listings, events, and messages.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>VendU uses your photo library so you can choose photos for your storefront, listings, events, and messages.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>VendU uses your location only while you use the app, to find your nearest campus and sort vendors by distance when you ask.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>VendU uses the microphone so you can record voice messages.</string>
 </dict>
 </plist>

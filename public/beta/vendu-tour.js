@@ -444,11 +444,11 @@
       " of " +
       realSteps() +
       '</div><div class="tour-title">' +
-      st.title +
+      (window.venduEsc ? window.venduEsc(st.title) : st.title) +
       '</div><div class="tour-text">' +
-      st.text +
+      (window.venduEsc ? window.venduEsc(st.text) : st.text) +
       "</div>" +
-      (withDo && st.doit ? '<div class="tour-do">👆 ' + st.doit + "</div>" : "") +
+      (withDo && st.doit ? '<div class="tour-do">👆 ' + (window.venduEsc ? window.venduEsc(st.doit) : st.doit) + "</div>" : "") +
       '<div class="tour-actions">' +
       (i > 0 ? '<button class="tour-back" data-tour="back">Back</button>' : '<span class="tour-spacer"></span>') +
       dots() +
@@ -488,9 +488,9 @@
       '<div class="tour-card"><button class="tour-x" data-tour="close" aria-label="Exit tour">\u2715</button><div class="tour-emoji">' +
       st.emoji +
       '</div><div class="tour-title">' +
-      st.title +
+      (window.venduEsc ? window.venduEsc(st.title) : st.title) +
       '</div><div class="tour-text">' +
-      st.text +
+      (window.venduEsc ? window.venduEsc(st.text) : st.text) +
       '</div><div class="tour-actions">' +
       (i > 0 ? '<button class="tour-back" data-tour="back">Back</button>' : '<span class="tour-spacer"></span>') +
       dots() +

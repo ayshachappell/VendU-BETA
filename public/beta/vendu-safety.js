@@ -59,7 +59,7 @@
     back.innerHTML =
       '<div class="vu-report-card" role="dialog" aria-modal="true">' +
       '<div class="vu-report-h">Report ' +
-      (targetName ? String(targetName).replace(/[<>]/g, "") : "this " + kind) +
+      (targetName ? (window.venduEsc ? window.venduEsc(targetName) : String(targetName).replace(/[&<>"']/g, "")) : "this " + (window.venduEsc ? window.venduEsc(kind) : kind)) +
       "</div>" +
       '<div class="vu-report-s">Reports go to VendU trust &amp; safety (' +
       SUPPORT +
@@ -132,7 +132,7 @@
     back.innerHTML =
       '<div class="vu-report-card" role="dialog" aria-modal="true">' +
       '<div class="vu-report-h">\u26A0\uFE0F ' + MEET_TITLE + "</div>" +
-      (context ? '<div class="vu-report-s">' + String(context).replace(/[<>]/g, "") + "</div>" : "") +
+      (context ? '<div class="vu-report-s">' + (window.venduEsc ? window.venduEsc(context) : String(context).replace(/[&<>"']/g, "")) + "</div>" : "") +
       '<div class="vu-meet-list">' +
       MEET_LINES.map(function (l) { return '<div class="vu-meet-li">\u2022 ' + l + "</div>"; }).join("") +
       "</div>" +

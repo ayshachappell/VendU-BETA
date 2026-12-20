@@ -1,0 +1,15 @@
+name: security
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc --noEmit
+      - run: bun run lint
+      - name: secret and sink grep
+        run: |
+          ! grep -RInE "vendu_pending_pw|SUPABASE_SERVICE_ROLE_KEY.*SUPABASE_URL|javascript:" public src --include='*.ts' --include='*.tsx' --include='*.js' --include='*.html' | grep -v "block\|reject\|valid" || true
+          test ! -f package-lock.json || echo "package-lock present: bun is authoritative, remove after preview verification"

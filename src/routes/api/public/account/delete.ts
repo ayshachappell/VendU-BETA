@@ -23,7 +23,13 @@ export const Route = createFileRoute("/api/public/account/delete")({
         const { data: conversations } = await supabaseAdmin
           .from("conversations")
           .select("id")
-          .or(`participant_a_email.eq.${email},participant_b_email.eq.${email}`);
+          .or(
+            'participant_a_email.eq."' +
+              email.replace(/"/g, "") +
+              '",participant_b_email.eq."' +
+              email.replace(/"/g, "") +
+              '"',
+          );
         const conversationIds = (conversations ?? []).map((conversation) => conversation.id);
         if (conversationIds.length) {
           const { data: attachments } = await supabaseAdmin
@@ -35,7 +41,7 @@ export const Route = createFileRoute("/api/public/account/delete")({
             .filter((path): path is string => !!path);
           if (paths.length) await supabaseAdmin.storage.from("message-attachments").remove(paths);
         }
-        await Promise.all([
+        const results = await Promise.all([
           supabaseAdmin.from("bookings").delete().eq("student_email", email),
           supabaseAdmin.from("reviews").delete().eq("student_email", email),
           supabaseAdmin.from("referrals").delete().eq("referred_email", email),
@@ -48,15 +54,41 @@ export const Route = createFileRoute("/api/public/account/delete")({
           supabaseAdmin.from("conversations").delete().eq("participant_b_email", email),
         ]);
         if (ownedEventIds.length) {
-          await Promise.all([
+          const results = await Promise.all([
             supabaseAdmin.from("event_interests").delete().in("event_id", ownedEventIds),
             supabaseAdmin.from("event_notifications").delete().in("event_id", ownedEventIds),
           ]);
           await supabaseAdmin.from("campus_events").delete().in("id", ownedEventIds);
         }
-        await supabaseAdmin.from("students").delete().eq("email", email);
-
-        return json({ ok: true });
+        const extra = await Promise.all([
+          supabaseAdmin.from("profiles").delete().eq("email", email),
+          supabaseAdmin.from("vendors").delete().eq("owner_email", email),
+          supabaseAdmin.from("posts").delete().eq("author_email", email),
+          supabaseAdmin.from("post_likes").delete().eq("student_email", email),
+          supabaseAdmin.from("post_comments").delete().eq("student_email", email),
+          supabaseAdmin.from("referral_codes").delete().eq("email", email),
+          supabaseAdmin.from("content_reports").delete().eq("reporter_email", email),
+          supabaseAdmin.from("message_transactions").delete().eq("buyer_email", email),
+          supabaseAdmin.from("message_transactions").delete().eq("seller_email", email),
+        ]);
+        const { error: stuErr } = await supabaseAdmin.from("students").delete().eq("email", email);
+        const failed = [...results, ...extra].some((r: any) => r?.error) || !!stuErr;
+        if (failed)
+          return json(
+            {
+              ok: false,
+              message: "Deletion did not finish. Contact support so we can complete it.",
+            },
+            500,
+          );
+        try {
+          const { data: users } = await (supabaseAdmin as any).auth.admin.listUsers({
+            perPage: 1000,
+          });
+          const u = users?.users?.find((x: any) => String(x.email || "").toLowerCase() === email);
+          if (u) await (supabaseAdmin as any).auth.admin.deleteUser(u.id);
+        } catch {}
+        return json({ ok: true, deleted: true });
       },
     },
   },

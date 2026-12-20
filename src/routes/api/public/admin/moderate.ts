@@ -3,13 +3,17 @@ import {
   isCeoEmail,
   json,
   normalizeBuild,
+  rateLimited,
   requestEmailCode,
+  requestIp,
   verifyEmailCode,
 } from "@/lib/edu-verification.server";
 import { adminEmailFromToken, issueAdminToken } from "@/lib/admin-session.server";
 
 function str(v: unknown, max = 400): string {
-  return String(v ?? "").trim().slice(0, max);
+  return String(v ?? "")
+    .trim()
+    .slice(0, max);
 }
 
 /**
@@ -32,9 +36,12 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
         // --- sign in -------------------------------------------------------
         if (action === "login") {
           const email = str(raw["email"], 254).toLowerCase();
-          if (!email || !isCeoEmail(email)) {
-            return json({ ok: false, message: "That address is not an admin." }, 403);
-          }
+          if (
+            (await rateLimited(email || "unknown", "admin-login", 5, 3600000)) ||
+            (await rateLimited(requestIp(request), "admin-ip", 20, 3600000))
+          )
+            return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
+          if (!email || !isCeoEmail(email)) return json({ ok: true });
           const res = await requestEmailCode(email);
           if (!res.ok) return json({ ok: false, message: res.message }, 429);
           return json({ ok: true });
@@ -43,9 +50,10 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
         if (action === "loginVerify") {
           const email = str(raw["email"], 254).toLowerCase();
           const code = str(raw["code"], 10).replace(/\D/g, "");
-          if (!email || !isCeoEmail(email)) {
-            return json({ ok: false, message: "That address is not an admin." }, 403);
-          }
+          if (await rateLimited(email || "unknown", "admin-verify", 10, 3600000))
+            return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
+          if (!email || !isCeoEmail(email))
+            return json({ ok: false, message: "That code didn't work." }, 401);
           const res = await verifyEmailCode(email, code);
           if (!res.ok) return json({ ok: false, message: res.message }, 401);
           return json({ ok: true, token: await issueAdminToken(email), email });
@@ -84,9 +92,10 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
           const targetId = str(raw["targetId"], 120);
           const build = normalizeBuild(raw["build"]);
 
+          let upErr: unknown = null;
           if (decision === "hide" || decision === "remove") {
             if (!kind || !targetId) return json({ ok: false, message: "Missing target." }, 400);
-            await supabaseAdmin.from("moderation_blocks").upsert(
+            ({ error: upErr } = await supabaseAdmin.from("moderation_blocks").upsert(
               {
                 kind,
                 target_id: targetId,
@@ -95,7 +104,7 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
                 reason: str(raw["note"], 300) || null,
               },
               { onConflict: "kind,target_id,build" },
-            );
+            ));
           } else if (decision === "restore") {
             await supabaseAdmin
               .from("moderation_blocks")
@@ -105,6 +114,8 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
               .eq("build", build);
           }
 
+          if ((decision === "hide" || decision === "remove") && upErr)
+            return json({ ok: false, message: "Could not save that action." }, 500);
           if (id) {
             await supabaseAdmin
               .from("content_reports")

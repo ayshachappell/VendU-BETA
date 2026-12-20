@@ -1,23 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { json, normalizeBuild, requireStudent } from "@/lib/edu-verification.server";
-import {
-  domainForEmail,
-  emailForReferralCode,
-  referralCodeFor,
-  str,
-} from "@/lib/vendu-core.server";
+import { json, normalizeBuild, rateLimited, requireStudent } from "@/lib/edu-verification.server";
+import { emailForReferralCode, homeDomainFor, referralCodeFor, str } from "@/lib/vendu-core.server";
 
 type Body = Record<string, unknown>;
+type Row = Record<string, unknown>;
 
 const CAP = 10;
 const GOAL = 3;
 const SHARE_BASE = "https://venduapp.com";
 
-/** Permanent invite codes and honest referral counting. */
+/**
+ * Permanent invite codes and honest referral counting.
+ * Attribution is set once, ever, insert-only: it can never be overwritten
+ * or stolen. It counts only when the referred .edu vendor, on the same
+ * canonical campus, publishes a real storefront (qualified). Leaderboards
+ * carry display names, never another student's code.
+ */
 export const Route = createFileRoute("/api/public/referral")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const length = Number(request.headers.get("content-length") ?? 0);
+        if (length > 65_536) return json({ ok: false, message: "Bad request." }, 413);
         let raw: Body;
         try {
           raw = (await request.json()) as Body;
@@ -36,32 +40,72 @@ export const Route = createFileRoute("/api/public/referral")({
 
         /* Credit the person whose link brought this student in — once, ever. */
         if (action === "credit") {
+          if (await rateLimited(email, "referral_credit", 10, 60 * 60 * 1000))
+            return json({ ok: false, message: "Too many tries. Try again in a bit." }, 429);
           const from = str(raw["code"], 32).toUpperCase();
-          if (!from || from === code) return json({ ok: true, credited: false, code, link });
+          const notCredited = json({ ok: true, credited: false, code, link });
+          if (!/^[A-Z0-9]{4,16}$/.test(from) || from === code) return notCredited;
+          if (!email.endsWith(".edu")) return notCredited; // Charter is .edu only
           const owner = await emailForReferralCode(from);
-          if (!owner || owner === email) return json({ ok: true, credited: false, code, link });
+          if (!owner || owner === email || !owner.endsWith(".edu")) return notCredited;
+          // Same canonical campus, derived server-side for both accounts —
+          // lookalike/subdomain domains collapse before comparison.
+          const [myCampus, ownerCampus] = await Promise.all([
+            homeDomainFor(email),
+            homeDomainFor(owner),
+          ]);
+          if (!myCampus || myCampus !== ownerCampus) return notCredited;
+          const { data: existing, error: existingErr } = await supabaseAdmin
+            .from("referrals")
+            .select("id")
+            .eq("referred_email", email)
+            .limit(1);
+          if (existingErr)
+            return json({ ok: false, message: "Referrals are unavailable right now." }, 500);
+          if (existing?.length) return notCredited; // already attributed, immutable
+          // Attribution belongs at signup: a student who already published a
+          // storefront cannot be claimed after the fact.
+          const { data: published, error: publishedErr } = await supabaseAdmin
+            .from("vendors")
+            .select("id")
+            .eq("owner_email", email)
+            .eq("build", build)
+            .eq("published", true)
+            .limit(1);
+          if (publishedErr)
+            return json({ ok: false, message: "Referrals are unavailable right now." }, 500);
+          if (published?.length) return notCredited;
           const { error } = await supabaseAdmin.from("referrals").insert({
             ref_code: from,
             referred_email: email,
-            campus: domainForEmail(email) || null,
+            campus: myCampus,
             build,
           });
+          // A unique-conflict race means someone already attributed this
+          // student; that first attribution stands.
+          if (error && error.code !== "23505")
+            return json({ ok: false, message: "Could not save that invite." }, 500);
           return json({ ok: true, credited: !error, code, link });
         }
 
         if (action === "me" || action === "stats") {
-          const domain = domainForEmail(email);
-          const { data } = await supabaseAdmin
+          if (await rateLimited(email, "referral_stats", 240, 60 * 60 * 1000))
+            return json({ ok: false, message: "Too many refreshes. Try again in a bit." }, 429);
+          const domain = await homeDomainFor(email);
+          const { data, error } = await supabaseAdmin
             .from("referrals")
-            .select("ref_code,referred_email,qualified,qualified_at,created_at")
+            .select("ref_code,qualified,qualified_at,created_at")
             .eq("campus", domain)
-            .order("created_at", { ascending: true });
+            .eq("build", build)
+            .eq("qualified", true)
+            .order("qualified_at", { ascending: true })
+            .limit(5000);
+          if (error)
+            return json({ ok: false, message: "Referrals are unavailable right now." }, 500);
 
-          const rows = (data ?? []) as Record<string, unknown>[];
           const counts = new Map<string, number>();
           const reachedAt = new Map<string, string>();
-          for (const r of rows) {
-            if (!r["qualified"]) continue;
+          for (const r of (data ?? []) as unknown as Row[]) {
             const c = String(r["ref_code"] ?? "");
             if (!c) continue;
             const n = (counts.get(c) ?? 0) + 1;
@@ -75,36 +119,38 @@ export const Route = createFileRoute("/api/public/referral")({
             .map(([c]) => c)
             .slice(0, CAP);
 
-          const codes = [...counts.keys()];
+          const ranked = [...counts.entries()]
+            .map(([c, referrals]) => ({ code: c, referrals }))
+            .sort((a, b) => b.referrals - a.referrals || a.code.localeCompare(b.code));
+
+          const codes = ranked.slice(0, 20).map((r) => r.code);
           let names = new Map<string, string>();
           if (codes.length) {
             const { data: owners } = await supabaseAdmin
               .from("referral_codes")
               .select("code,email")
               .in("code", codes);
-            const emails = ((owners ?? []) as Record<string, unknown>[]).map(
-              (o) => o["email"] as string,
-            );
+            const ownerRows = (owners ?? []) as unknown as Row[];
+            const emails = ownerRows.map((o) => String(o["email"] ?? ""));
             const { data: profiles } = emails.length
-              ? await supabaseAdmin.from("profiles").select("email,display_name").in("email", emails)
+              ? await supabaseAdmin
+                  .from("profiles")
+                  .select("email,display_name")
+                  .in("email", emails)
               : { data: [] };
             const byEmail = new Map(
-              ((profiles ?? []) as Record<string, unknown>[]).map((p) => [
-                p["email"] as string,
+              ((profiles ?? []) as unknown as Row[]).map((p) => [
+                String(p["email"] ?? ""),
                 String(p["display_name"] ?? ""),
               ]),
             );
             names = new Map(
-              ((owners ?? []) as Record<string, unknown>[]).map((o) => [
-                o["code"] as string,
-                byEmail.get(o["email"] as string) || "A student",
+              ownerRows.map((o) => [
+                String(o["code"] ?? ""),
+                byEmail.get(String(o["email"] ?? "")) || "A student",
               ]),
             );
           }
-
-          const ranked = [...counts.entries()]
-            .map(([c, referrals]) => ({ code: c, referrals }))
-            .sort((a, b) => b.referrals - a.referrals || a.code.localeCompare(b.code));
 
           const mySeat = seated.indexOf(code);
           return json({

@@ -11,14 +11,35 @@ const NO_STORE_HEADERS = {
   Expires: "0",
 };
 
+const hits = new Map<string, number[]>();
+function rateLimited(request: Request, max: number): boolean {
+  const ip = (
+    request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0] ||
+    "unknown"
+  )
+    .trim()
+    .slice(0, 64);
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
+  recent.push(now);
+  hits.set(ip, recent);
+  if (hits.size > 5000) hits.clear();
+  return recent.length > max;
+}
+function coord(raw: unknown): number {
+  if (raw === null || raw === undefined || raw === "") return NaN;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : NaN;
+}
+
 function miles(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const R = 3958.8;
   const dLat = ((bLat - aLat) * Math.PI) / 180;
   const dLng = ((bLng - aLng) * Math.PI) / 180;
   const la1 = (aLat * Math.PI) / 180;
   const la2 = (bLat * Math.PI) / 180;
-  const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
@@ -42,10 +63,16 @@ function nearest(lat: number, lng: number, limit: number) {
 
 async function handle(lat: number, lng: number, limit: number) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-    return Response.json({ ok: false, message: "Invalid location" }, { status: 400, headers: NO_STORE_HEADERS });
+    return Response.json(
+      { ok: false, message: "Invalid location" },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
   }
-  const results = nearest(lat, lng, Math.min(Math.max(limit || 5, 1), 15));
-  return Response.json({ ok: true, results, nearest: results[0] ?? null }, { headers: NO_STORE_HEADERS });
+  const results = nearest(lat, lng, Math.min(Math.max(Number.isFinite(limit) ? limit : 5, 1), 15));
+  return Response.json(
+    { ok: true, results, nearest: results[0] ?? null },
+    { headers: NO_STORE_HEADERS },
+  );
 }
 
 /** Closest real campuses to a set of coordinates (bundled IPEDS locations). */
@@ -53,17 +80,35 @@ export const Route = createFileRoute("/api/public/campus/nearest")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        if (rateLimited(request, 30))
+          return Response.json(
+            { ok: false, message: "Too many requests. Wait a moment." },
+            { status: 429, headers: NO_STORE_HEADERS },
+          );
         const p = new URL(request.url).searchParams;
-        return handle(Number(p.get("lat")), Number(p.get("lng")), Number(p.get("limit")));
+        return handle(coord(p.get("lat")), coord(p.get("lng")), coord(p.get("limit")));
       },
       POST: async ({ request }) => {
+        if (Number(request.headers.get("content-length") ?? 0) > 4096)
+          return Response.json(
+            { ok: false, message: "Request too large." },
+            { status: 413, headers: NO_STORE_HEADERS },
+          );
+        if (rateLimited(request, 30))
+          return Response.json(
+            { ok: false, message: "Too many requests. Wait a moment." },
+            { status: 429, headers: NO_STORE_HEADERS },
+          );
         let body: Record<string, unknown> = {};
         try {
           body = (await request.json()) as Record<string, unknown>;
         } catch {
-          /* empty body is fine */
+          return Response.json(
+            { ok: false, message: "Bad request." },
+            { status: 400, headers: NO_STORE_HEADERS },
+          );
         }
-        return handle(Number(body["lat"]), Number(body["lng"]), Number(body["limit"]));
+        return handle(coord(body["lat"]), coord(body["lng"]), coord(body["limit"]));
       },
     },
   },

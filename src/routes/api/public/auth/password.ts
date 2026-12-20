@@ -16,9 +16,10 @@ import {
   requireStudent,
   setPasswordWithToken,
   signOutEverywhere,
+  rateLimited,
+  requestIp,
   touchStudent,
 } from "@/lib/edu-verification.server";
-
 
 function bearer(request: Request): string {
   const m = /^Bearer\s+(.+)$/i.exec((request.headers.get("authorization") ?? "").trim());
@@ -54,7 +55,12 @@ export const Route = createFileRoute("/api/public/auth/password")({
           /* Tester addresses open the on-device demo only: no password, no
              code, and no live session is ever issued for them. */
           if (isDemoOnlyEmail(email)) {
-            return json({ ok: true, email, demo: true });
+            // Demo entry requires proof of mailbox ownership via emailed code.
+            if (await rateLimited(email, "demo", 5, 3600000))
+              return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
+            const r = await internalCodeRequest(email, `${origin}/`);
+            if (!r.ok) return json({ ok: false, message: "Could not send a code right now." }, 502);
+            return json({ ok: true, email, codeSent: true });
           }
 
           /* The Founder signs in with a password; with the box left empty we
@@ -74,9 +80,12 @@ export const Route = createFileRoute("/api/public/auth/password")({
           }
 
           const password = normalizePassword(body["password"]);
-          if (!password)
-            return json({ ok: false, message: "Enter your email and password." }, 400);
-          await logAttempt(email, "login");
+          if (!password) return json({ ok: false, message: "Enter your email and password." }, 400);
+          if (
+            (await rateLimited(email, "login", 10, 3600000)) ||
+            (await rateLimited(requestIp(request), "login-ip", 30, 3600000))
+          )
+            return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
           /* Founder: if the password hasn't been set yet (or doesn't match),
              email a one-time code so she can still get in and set it. */
           if (isFounderEmail(email)) {
@@ -85,15 +94,13 @@ export const Route = createFileRoute("/api/public/auth/password")({
               await touchStudent(email);
               return json({ ok: true, email, session: result.session });
             }
-            const code = await internalCodeRequest(email);
-            if (!code.ok) return json({ ok: false, message: result.message }, 401);
-            return json({ ok: true, email, internal: true, codeSent: true, passwordNotSet: true });
+            return json({ ok: false, message: "That email and password didn't match." }, 401);
           }
           if (!(await isVerifiedStudent(email)))
             return json(
               {
                 ok: false,
-                message: "Verify your school email first, then set a password.",
+                message: "That email and password didn't match.",
               },
               401,
             );
@@ -107,18 +114,25 @@ export const Route = createFileRoute("/api/public/auth/password")({
            person really owns that company address. */
         if (action === "internalVerify") {
           const email = normalizeAccessEmail(body["email"]);
-          if (!email || !isInternalEmail(email) || isDemoOnlyEmail(email)) {
+          if (
+            await rateLimited(
+              String(body["email"] ?? "").toLowerCase(),
+              "internal-verify",
+              10,
+              3600000,
+            )
+          )
+            return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
+          if (!email || !isInternalEmail(email)) {
             return json({ ok: false, message: "That address needs a password." }, 400);
           }
           const result = await internalCodeVerify(email, String(body["code"] ?? ""));
           if (!result.ok) return json({ ok: false, message: result.message }, 401);
+          if (isDemoOnlyEmail(email)) return json({ ok: true, email, demo: true });
           await recordStudent(email, normalizeBuild(body["build"]), null);
           await touchStudent(email);
           return json({ ok: true, email, internal: true, session: result.session });
         }
-
-
-
 
         const auth = await requireStudent(request);
         if ("response" in auth) return auth.response;
@@ -128,8 +142,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
         if (action === "set") {
           const password = normalizePassword(body["password"]);
           const confirm = normalizePassword(body["confirm"]);
-          if (!password)
-            return json({ ok: false, message: "Use at least 8 characters." }, 400);
+          if (!password) return json({ ok: false, message: "Use at least 8 characters." }, 400);
           if (password !== confirm)
             return json({ ok: false, message: "Both passwords have to match." }, 400);
           const result = await setPasswordWithToken(token, password);

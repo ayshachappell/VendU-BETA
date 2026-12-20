@@ -20,6 +20,8 @@ real installed app, not a website wrapper. Only data calls go to the live server
 - `CapacitorHttp` plugin is enabled, so every `fetch()` runs through the native
   HTTP stack — no CORS problems, no server changes needed.
 - Sessions live in `localStorage`, which persists per-app on both platforms.
+  Android backup is disabled (`allowBackup=false`) so tokens are not backed up.
+  No remote-URL native config is used: web assets are bundled in the binary.
 
 ## Plugins included
 
@@ -66,8 +68,8 @@ signing team, then Product → Archive → Distribute App → App Store Connect.
 - Privacy policy: https://venduapp.com/legal/privacy.html
 - Terms: https://venduapp.com/legal/terms.html
 - Support: https://venduapp.com/legal/support.html
-- Demo account for reviewers: any `@venduapp.com` address signs in with the email
-  alone (company/tester addresses skip the password AND the email code).
+- Demo account for reviewers: a company/tester address must complete the
+  emailed sign-in link/code flow; typing the address alone never enters demo.
 - Screenshots: 6.7" and 5.5" iPhone + Android phone/tablet shots, plus a
   1024×500 feature graphic for Google Play.
 

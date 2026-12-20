@@ -152,12 +152,13 @@
     try {
       var payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
       if (!payload.email) return null;
-      localStorage.setItem(KEY, JSON.stringify({ email: payload.email, at: Date.now() }));
+      if (payload.exp && payload.exp * 1000 < Date.now()) return null;
       saveSession({
         access_token: token,
         refresh_token: params.get("refresh_token") || "",
         expires_at: Number(params.get("expires_at") || 0),
       });
+      localStorage.setItem(KEY, JSON.stringify({ email: payload.email, at: Date.now() }));
       try { W.finishEmailChange(); } catch (e) {}
       return payload.email;
     } catch (e) {
@@ -192,16 +193,12 @@
     var lookupToken = "";
     try { lookupToken = localStorage.getItem("vendu_verify_lookup") || ""; } catch (e) {}
     return post("/api/public/verify/lookup", { lookupToken: lookupToken, email: email }).then(function (res) {
-      if (res && res.verified) {
-        try {
-          localStorage.setItem(
-            KEY,
-            JSON.stringify({ email: res.email || email, at: Date.now() }),
-          );
-          localStorage.removeItem("vendu_verify_lookup");
-        } catch (e) {}
+      if (res && res.verified && session() && (session().access_token || session().refresh_token)) {
+        try { localStorage.removeItem("vendu_verify_lookup"); } catch (e) {}
         return true;
       }
+      /* A lookup alone never unlocks the app; the emailed link/code must
+         deliver a server session first. */
       return false;
     });
   };
@@ -219,17 +216,35 @@
 
   W.student = function () {
     try {
+      var sess = session();
+      if (!sess || !(sess.access_token || sess.refresh_token)) return null;
       return JSON.parse(localStorage.getItem(KEY) || "null");
     } catch (e) {
       return null;
     }
   };
+  /* Server confirmation of the session (privileged/demo flags need this). */
+  W.verifySession = function () {
+    var sess = session();
+    if (!sess || !(sess.access_token || sess.refresh_token)) return Promise.resolve({ ok: false });
+    return authPost("/api/public/profile", { action: "me" });
+  };
 
   W.signOut = function () {
-    try {
-      localStorage.removeItem(KEY);
-    } catch (e) {}
     clearSession();
+    if (window.venduClearAccountStorage) { window.venduClearAccountStorage(); return; }
+    [localStorage, sessionStorage].forEach(function (store) {
+      try {
+        var drop = [];
+        for (var i = 0; i < store.length; i++) {
+          var k = store.key(i);
+          if (k && (k.indexOf("vendu_") === 0 || k.indexOf("sb-") === 0) &&
+              k.indexOf("vendu_privacy") !== 0 && k.indexOf("vendu_theme") !== 0 &&
+              k !== "vendu_profile_color" && k !== "vendu_app_theme") drop.push(k);
+        }
+        drop.forEach(function (k) { store.removeItem(k); });
+      } catch (e) {}
+    });
   };
 
   /* ---- password sign-in (set once after verifying, then log in anywhere) ---- */
@@ -289,7 +304,7 @@
     return (s && s.email) || "";
   }
   function activity(payload) {
-    return post("/api/public/community/activity", payload);
+    return authPost("/api/public/community/activity", payload);
   }
   function myActivity(payload) {
     return authPost("/api/public/community/activity", payload);
@@ -389,15 +404,15 @@
     body.action = "save";
     return authPost("/api/public/profile", body);
   };
-  W.getProfile = function (email) { return post("/api/public/profile", { action: "get", email: email }); };
+  W.getProfile = function (email) { return authPost("/api/public/profile", { action: "get", email: email }); };
   W.presencePing = function () { return authPost("/api/public/profile", { action: "ping" }); };
 
   /* ---- real storefronts ---- */
   W.listVendors = function (domain, build) {
-    return post("/api/public/vendor", { action: "list", domain: domain, build: build });
+    return authPost("/api/public/vendor", { action: "list", domain: domain, build: build });
   };
   W.getVendor = function (id, build) {
-    return post("/api/public/vendor", { action: "get", id: id, build: build });
+    return authPost("/api/public/vendor", { action: "get", id: id, build: build });
   };
   W.myVendor = function (build) {
     return authPost("/api/public/vendor", { action: "mine", build: build });
@@ -418,7 +433,7 @@
   /* ---- real feed: posts, likes, comments ---- */
   W.listFeed = function (domain, build) {
     var s = W.student();
-    return post("/api/public/feed", {
+    return authPost("/api/public/feed", {
       action: "list", domain: domain, build: build, me: (s && s.email) || "",
     });
   };

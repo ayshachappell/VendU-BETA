@@ -29,7 +29,11 @@ export const CEO_EMAILS = [
  *  code until one is set) and always uses the live app, never the demo. */
 export const FOUNDER_EMAIL = "ayshac@venduapp.com";
 export function isFounderEmail(email: string): boolean {
-  return String(email ?? "").trim().toLowerCase() === FOUNDER_EMAIL;
+  return (
+    String(email ?? "")
+      .trim()
+      .toLowerCase() === FOUNDER_EMAIL
+  );
 }
 
 /**
@@ -40,7 +44,6 @@ export function isFounderEmail(email: string): boolean {
  */
 export function isCeoEmail(email: string): boolean {
   if (CEO_EMAILS.includes(email)) return true;
-  if (email.endsWith(`@${CEO_DOMAIN}`)) return true;
 
   const raw = [
     process.env["CEO_EMAILS"] ?? "",
@@ -71,7 +74,11 @@ export function isTesterEmail(email: string): boolean {
 }
 /** Demo-only accounts never get a live session and can never write live data. */
 export function isDemoOnlyEmail(email: string): boolean {
-  return isTesterEmail(String(email ?? "").trim().toLowerCase());
+  return isTesterEmail(
+    String(email ?? "")
+      .trim()
+      .toLowerCase(),
+  );
 }
 
 /** Company addresses (CEO / admin / tester domains) sign in with email only. */
@@ -99,13 +106,13 @@ export function normalizeAccessEmail(raw: unknown): string | null {
   return isCeoEmail(any) || isTesterEmail(any) ? any : null;
 }
 
-
-
 export function schoolDomain(email: string): string {
   return email.split("@")[1] ?? "";
 }
 
 export function normalizeBuild(raw: unknown): Build {
+  const forced = process.env["VENDU_BUILD"];
+  if (forced === "beta" || forced === "main") return forced;
   return raw === "beta" ? "beta" : "main";
 }
 
@@ -121,7 +128,11 @@ export async function createVerificationLookupToken(email: string): Promise<stri
   const secret = process.env["INTERNAL_LOGIN_SECRET"] ?? process.env["SUPABASE_SERVICE_ROLE_KEY"];
   if (!secret) throw new Error("Verification lookup signing is not configured");
   const payload = Buffer.from(
-    JSON.stringify({ email, exp: Date.now() + 15 * 60 * 1000, nonce: randomBytes(16).toString("hex") }),
+    JSON.stringify({
+      email,
+      exp: Date.now() + 15 * 60 * 1000,
+      nonce: randomBytes(16).toString("hex"),
+    }),
   ).toString("base64url");
   const signature = createHmac("sha256", secret).update(payload).digest("base64url");
   return `${payload}.${signature}`;
@@ -138,7 +149,11 @@ export async function emailFromVerificationLookupToken(token: unknown): Promise<
   const expected = createHmac("sha256", secret).update(payload).digest("base64url");
   const suppliedBytes = Buffer.from(signature);
   const expectedBytes = Buffer.from(expected);
-  if (suppliedBytes.length !== expectedBytes.length || !timingSafeEqual(suppliedBytes, expectedBytes)) return null;
+  if (
+    suppliedBytes.length !== expectedBytes.length ||
+    !timingSafeEqual(suppliedBytes, expectedBytes)
+  )
+    return null;
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
       email?: unknown;
@@ -385,6 +400,18 @@ export async function requireStudent(
       response: json({ ok: false, message: "Tester accounts only open the demo." }, 403),
     };
   }
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: stu } = await supabaseAdmin
+      .from("students")
+      .select("banned_at,tier")
+      .eq("email", email)
+      .maybeSingle();
+    if (stu && ((stu as any).banned_at || (stu as any).tier === "banned"))
+      return {
+        response: json({ ok: false, message: "This account cannot access The VendU App." }, 403),
+      };
+  } catch {}
   if (!(await isVerifiedStudent(email))) {
     return {
       response: json(
@@ -403,9 +430,47 @@ export async function requireStudent(
 
 export function normalizePassword(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
-  const pw = raw.trim();
-  if (pw.length < 8 || pw.length > 72) return null;
+  const pw = raw;
+  if (pw.length < 10 || pw.length > 72) return null;
+  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw) || !/[^A-Za-z0-9]/.test(pw)) return null;
   return pw;
+}
+export function validDisplayName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const n = raw.trim().replace(/\s+/g, " ");
+  if (!n || n.length > 60) return null;
+  return /^[\p{L}][\p{L} .'-]*$/u.test(n) ? n : null;
+}
+export async function rateLimited(
+  key: string,
+  kind: string,
+  max: number,
+  windowMs: number,
+): Promise<boolean> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const since = new Date(Date.now() - windowMs).toISOString();
+    const { count } = await supabaseAdmin
+      .from("verification_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("email", key)
+      .eq("kind", kind)
+      .gte("created_at", since);
+    if ((count ?? 0) >= max) return true;
+    await supabaseAdmin.from("verification_attempts").insert({ email: key, kind });
+    return false;
+  } catch {
+    return false;
+  }
+}
+export function requestIp(request: Request): string {
+  return (
+    request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0] ||
+    "unknown"
+  )
+    .trim()
+    .slice(0, 64);
 }
 
 /** Set (or change) the password of the signed-in account. */
@@ -455,8 +520,7 @@ export async function passwordLogin(email: string, password: string) {
   }
   return {
     ok: false as const,
-    message:
-      body.msg ?? body.error_description ?? "That email and password didn't match.",
+    message: body.msg ?? body.error_description ?? "That email and password didn't match.",
   };
 }
 
@@ -485,7 +549,9 @@ export async function internalCodeRequest(email: string, redirectTo?: string) {
 export async function internalCodeVerify(email: string, code: string) {
   if (!isInternalEmail(email))
     return { ok: false as const, message: "That address needs a password." };
-  const clean = String(code ?? "").replace(/\D/g, "").slice(0, 10);
+  const clean = String(code ?? "")
+    .replace(/\D/g, "")
+    .slice(0, 10);
   if (!clean) return { ok: false as const, message: "Enter the code we emailed you." };
   return verifyEmailCode(email, clean);
 }

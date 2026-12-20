@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { json, requireStudent } from "@/lib/edu-verification.server";
+import { json, requireStudent, validDisplayName } from "@/lib/edu-verification.server";
 import {
   cleanUrl,
   domainForEmail,
   ensureProfile,
+  ownProfile,
   publicProfile,
   referralCodeFor,
   safeDomain,
@@ -26,7 +27,8 @@ export const Route = createFileRoute("/api/public/profile")({
         const action = str(raw["action"], 24);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-        /* Public: look up one profile (safe fields only). */
+        const auth0 = await requireStudent(request);
+        if ("response" in auth0) return auth0.response;
         if (action === "get") {
           const email = str(raw["email"], 254).toLowerCase();
           if (!email) return json({ ok: false, message: "Missing person." }, 400);
@@ -47,7 +49,7 @@ export const Route = createFileRoute("/api/public/profile")({
           const code = await referralCodeFor(email);
           return json({
             ok: true,
-            profile: { ...publicProfile(row), phone: row?.["phone"] ?? "", notify: row?.["notify"] ?? {} },
+            profile: ownProfile(row),
             refCode: code,
           });
         }
@@ -55,10 +57,17 @@ export const Route = createFileRoute("/api/public/profile")({
         if (action === "save") {
           await ensureProfile(email);
           const patch: Record<string, unknown> = { last_seen_at: new Date().toISOString() };
-          if (raw["studentName"] !== undefined) patch["display_name"] = str(raw["studentName"], 60);
-          else if (raw["displayName"] !== undefined) patch["display_name"] = str(raw["displayName"], 60);
+          if (raw["studentName"] !== undefined)
+            patch["display_name"] =
+              validDisplayName(raw["studentName"]) ??
+              str(raw["studentName"], 60).replace(/[<>"`]/g, "");
+          else if (raw["displayName"] !== undefined)
+            patch["display_name"] =
+              validDisplayName(raw["displayName"]) ??
+              str(raw["displayName"], 60).replace(/[<>"`]/g, "");
           if (raw["bio"] !== undefined) patch["bio"] = str(raw["bio"], 600);
-          if (raw["avatarUrl"] !== undefined) patch["avatar_url"] = cleanUrl(raw["avatarUrl"], 800000);
+          if (raw["avatarUrl"] !== undefined)
+            patch["avatar_url"] = cleanUrl(raw["avatarUrl"], 800000);
           if (raw["phone"] !== undefined) patch["phone"] = str(raw["phone"], 24);
           if (raw["vendorMode"] !== undefined) patch["vendor_mode"] = !!raw["vendorMode"];
           /* Home campus may be corrected exactly once, at first setup. After
@@ -94,7 +103,7 @@ export const Route = createFileRoute("/api/public/profile")({
           if (raw["payments"] && typeof raw["payments"] === "object") {
             const src = raw["payments"] as Record<string, unknown>;
             const out: Record<string, string> = {};
-            for (const k of ["cashapp", "venmo", "zelle", "paypal", "cash", "payUrl"]) {
+            for (const k of ["cashapp", "venmo", "zelle", "paypal", "cash"]) {
               if (src[k] !== undefined) out[k] = str(src[k], 300);
             }
             patch["payments"] = out;
@@ -108,7 +117,7 @@ export const Route = createFileRoute("/api/public/profile")({
             .select("*")
             .maybeSingle();
           if (error) return json({ ok: false, message: "Could not save your profile." }, 500);
-          return json({ ok: true, profile: publicProfile(data), campusLocked });
+          return json({ ok: true, profile: ownProfile(data), campusLocked });
         }
 
         /* Keeps the green "using the app now" dot honest. */

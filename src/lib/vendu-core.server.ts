@@ -3,19 +3,24 @@
 import { canonicalDomain, campusDomainForAccount } from "@/lib/campus.server";
 
 export function str(v: unknown, max = 400): string {
-  return String(v ?? "").trim().slice(0, max);
+  return String(v ?? "")
+    .trim()
+    .slice(0, max);
 }
 
 export function cleanUrl(v: unknown, max = 2000): string | null {
   const s = str(v, max);
   if (!s) return null;
-  if (/^https?:\/\//i.test(s) || s.startsWith("data:image/")) return s;
+  if (/^https:\/\//i.test(s) || /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s)) return s;
   return null;
 }
 
 /** The campus a student belongs to, from their email domain. */
 export function domainForEmail(email: string): string {
-  const raw = String(email || "").toLowerCase().split("@")[1] ?? "";
+  const raw =
+    String(email || "")
+      .toLowerCase()
+      .split("@")[1] ?? "";
   if (!raw) return "";
   try {
     return campusDomainForAccount(raw);
@@ -44,7 +49,10 @@ export async function homeDomainFor(email: string): Promise<string> {
 }
 
 export function safeDomain(raw: unknown): string {
-  const d = String(raw ?? "").trim().toLowerCase().replace(/^.*@/, "");
+  const d = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^.*@/, "");
   if (!d) return "";
   const c = canonicalDomain(d);
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(c) ? c : "";
@@ -126,18 +134,26 @@ export async function ensureProfile(email: string) {
 /** What everyone else is allowed to see about a student. */
 export function publicProfile(row: Record<string, unknown> | null | undefined) {
   if (!row) return null;
-  const lastSeen = Date.parse(String(row["last_seen_at"] ?? "")) || 0;
+  const payments = (row["payments"] ?? {}) as Record<string, unknown>;
   return {
-    email: row["email"],
     displayName: row["display_name"] ?? "",
     studentName: row["display_name"] ?? "",
-    avatarUrl: row["avatar_url"] ?? "",
+    avatarUrl: cleanUrl(row["avatar_url"]) ?? "",
     bio: row["bio"] ?? "",
     campusDomain: row["campus_domain"] ?? "",
     campusName: row["campus_name"] ?? "",
+    paymentMethods: Object.keys(payments).filter((k) => payments[k]),
+    vendorMode: !!row["vendor_mode"],
+  };
+}
+export function ownProfile(row: Record<string, unknown> | null | undefined) {
+  if (!row) return null;
+  return {
+    ...publicProfile(row),
+    email: row["email"],
     socials: row["socials"] ?? {},
     payments: row["payments"] ?? {},
-    vendorMode: !!row["vendor_mode"],
-    live: lastSeen > Date.now() - 2 * 60 * 1000,
+    phone: row["phone"] ?? "",
+    notify: row["notify"] ?? {},
   };
 }

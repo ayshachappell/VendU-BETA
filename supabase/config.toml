@@ -1,1 +1,12 @@
 project_id = "dxuwzngbwzktwvbiztyd"
+[auth]
+enable_signup = true
+minimum_password_length = 10
+password_requirements = "lower_upper_letters_digits_symbols"
+[auth.email]
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 600
+[auth.rate_limit]
+email_sent = 10
+token_verifications = 30

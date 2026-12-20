@@ -33,8 +33,14 @@ const config: CapacitorConfig = {
       resize: "body",
     },
   },
+  server: {
+    androidScheme: "https",
+    cleartext: false,
+    allowNavigation: [],
+  },
   ios: {
     contentInset: "never",
+    limitsNavigationsToAppBoundDomains: true,
   },
   android: {
     allowMixedContent: false,

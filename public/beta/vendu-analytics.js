@@ -1,7 +1,7 @@
 /* The VendU App — privacy choices + analytics.
-   - Lovable's built-in, cookieless page analytics always runs (no personal data).
-   - Google Analytics 4 only runs after the person accepts, and never in a
-     consent region until they do.
+   - Analytics and ads are OFF by default everywhere until the person
+     affirmatively accepts. Rejecting or withdrawing stops sending and
+     deletes analytics cookies.
    - "Do not sell or share my personal information" is honored everywhere and
      is required for CA, VA, CO, CT, UT, TX, OR, MT, DE, IA, NE, NH, NJ and
      any state that adds the right later, plus Global Privacy Control.
@@ -29,11 +29,13 @@
 
   function choices() {
     var c = read() || {};
+    /* Legacy default-on records were not an affirmative choice: ignore them. */
+    if (c.notice && /-default$/.test(String(c.notice))) c = {};
     return {
       decided: !!c.decided,
       analytics: !!c.analytics,
       ads: !!c.ads,
-      sale: gpc() ? false : c.sale !== false, // sale/share allowed unless opted out
+      sale: gpc() ? false : !!c.sale, // off until affirmatively accepted
       at: c.at || null,
       region: c.region || null,
       notice: c.notice || null,
@@ -96,7 +98,7 @@
   window.gtag = window.gtag || gtag;
 
   function loadGA() {
-    if (gaLoaded || !GA_ID) return;
+    if (gaLoaded || !GA_ID || !choices().analytics) return;
     gaLoaded = true;
     var s = document.createElement("script");
     s.async = true;
@@ -106,8 +108,31 @@
     gtag("config", GA_ID, { anonymize_ip: true });
   }
 
+  function deleteAnalyticsCookies() {
+    try {
+      var names = document.cookie.split(";").map(function (x) { return x.split("=")[0].trim(); });
+      var hosts = [location.hostname, "." + location.hostname];
+      var parts = location.hostname.split(".");
+      if (parts.length > 2) hosts.push("." + parts.slice(-2).join("."));
+      names.forEach(function (n) {
+        if (!/^(_ga|_gid|_gat|_gcl_|_gac_)/.test(n)) return;
+        hosts.forEach(function (h) {
+          document.cookie = n + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=" + h;
+        });
+        document.cookie = n + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+      });
+    } catch (e) {}
+  }
+  W.deleteAnalyticsCookies = deleteAnalyticsCookies;
+
   function apply() {
     var c = choices();
+    if (!c.analytics) {
+      try { window["ga-disable-" + GA_ID] = true; } catch (e) {}
+      deleteAnalyticsCookies();
+    } else {
+      try { window["ga-disable-" + GA_ID] = false; } catch (e) {}
+    }
     gtag("consent", "update", {
       analytics_storage: c.analytics ? "granted" : "denied",
       ad_storage: c.ads && c.sale ? "granted" : "denied",
@@ -144,7 +169,7 @@
       "<div class=\"vpb-c\">We use cookies and similar tools to measure how The VendU App is used. We may also sell or share limited information with analytics and advertising partners. You choose \u2014 and you can change this anytime in Settings.</div>" +
       '<div class="vpb-row"><button class="vpb-btn vpb-ok" id="vpbAccept">Accept all</button>' +
       '<button class="vpb-btn vpb-no" id="vpbReject">Reject all</button></div>' +
-      '<a class="vpb-link" href="/legal/privacy-choices.html" target="_blank" rel="noopener">Manage choices &amp; do not sell my info</a></div>';
+      '<a class="vpb-link" href="/legal/privacy-choices.html" target="_blank" rel="noopener noreferrer">Manage choices &amp; do not sell my info</a></div>';
     document.body.appendChild(d);
     document.getElementById("vpbAccept").onclick = function () {
       save({ analytics: true, ads: true, sale: true });
@@ -162,14 +187,10 @@
   /* ---------------- boot ---------------- */
   detectRegion().then(function (loc) {
     REGION = loc;
-    var c = read();
-    if (c && c.decided) { apply(); return; }
-    if (needsConsent()) {
-      banner();
-    } else {
-      /* Outside consent regions tracking is on by default; opt-outs still apply. */
-      write({ decided: true, analytics: true, ads: !gpc(), sale: !gpc(), at: new Date().toISOString(), region: REGION, notice: "vendu-privacy-2026-09-default" });
-      apply();
-    }
+    var c = choices();
+    if (c.decided) { apply(); return; }
+    /* Off until affirmative choice, in every region. */
+    apply();
+    banner();
   });
 })();

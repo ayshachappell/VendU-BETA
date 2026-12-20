@@ -8,18 +8,15 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "app.vendu.mobile",
   appName: "VendU",
-  webDir: "native/shell",
+  webDir: "public/main",
   server: {
-    url: "https://venduapp.com/main/index.html",
-    hostname: "venduapp.com",
     androidScheme: "https",
     cleartext: false,
-    // Keep verification links and legal pages inside the app shell.
-    allowNavigation: ["venduapp.com", "www.venduapp.com"],
+    allowNavigation: [],
   },
   ios: {
     contentInset: "never",
-    limitsNavigationsToAppBoundDomains: false,
+    limitsNavigationsToAppBoundDomains: true,
   },
   android: {
     allowMixedContent: false,

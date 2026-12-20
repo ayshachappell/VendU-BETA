@@ -1,4 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Delete your account — VendU</title>
 <meta name="description" content="Permanently delete your VendU account and all associated data.">
@@ -22,7 +25,7 @@ nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:30px 0 0;padding-
 
 <div class="box"><b>Fastest way:</b> open VendU → <b>Profile</b> → <b>🗑️ Delete my account</b>.</div>
 <h2>Or request deletion here</h2>
-<p>Enter the school email you signed up with. We will delete your profile, storefront, posts, messages, bookings, reviews and referral records.</p>
+<p>Enter the school email you signed up with. For your protection, deletion only completes after the server confirms it is really you (for example, from your signed-in session or a confirmation link sent to that address). We will delete your profile, storefront, posts, messages, bookings, reviews and referral records.</p>
 <div class="box">
 <input id="em" type="email" placeholder="you@yourschool.edu" style="width:100%;padding:12px;border:1px solid #e6e1d8;border-radius:10px;font-size:15px">
 <button id="go" style="margin-top:10px;width:100%;padding:12px;border:0;border-radius:10px;background:#5A2BE0;color:#fff;font-weight:700;font-size:15px;cursor:pointer">Delete my account</button>
@@ -33,11 +36,16 @@ nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:30px 0 0;padding-
 document.getElementById('go').onclick=function(){
   var e=document.getElementById('em').value.trim(),m=document.getElementById('msg');
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){m.textContent='Enter a valid email address.';return;}
-  m.textContent='Deleting\u2026';
+  var btn=document.getElementById('go');btn.disabled=true;
+  m.textContent='Checking\u2026';
   fetch('/api/public/account/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e})})
-    .then(function(r){return r.json();})
-    .then(function(){m.textContent='Done. Your VendU account and data have been deleted.';})
-    .catch(function(){m.textContent='Something went wrong. Email info@integroservicegroup.com and we will remove it manually.';});
+    .then(function(r){return r.json().catch(function(){return null;}).then(function(d){return {status:r.status,data:d};});})
+    .then(function(res){
+      btn.disabled=false;
+      if(res.data&&res.data.ok&&res.data.deleted){m.textContent='Done. Your VendU account and data have been deleted.';return;}
+      m.textContent=(res.data&&res.data.message)||'Deletion was not confirmed, so nothing was deleted. Sign in and use Profile \u2192 Delete my account, or email info@integroservicegroup.com from your school address.';
+    })
+    .catch(function(){btn.disabled=false;m.textContent='Deletion was not confirmed, so nothing was deleted. Email info@integroservicegroup.com from your school address and we will help.';});
 };
 </script>
 <nav><a href="/legal/privacy.html">Privacy</a><a href="/legal/privacy-choices.html">Your privacy choices</a><a href="/legal/terms.html">Terms</a><a href="/legal/support.html">Support</a><a href="/legal/delete-account.html">Delete account</a><a href="/main/index.html">Open VendU</a></nav>

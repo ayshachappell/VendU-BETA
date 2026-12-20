@@ -7,17 +7,15 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.integroservicegroup.venduapp",
   appName: "VendU Beta",
-  webDir: "native/shell",
+  webDir: "public/beta",
   server: {
-    url: "https://venduapp.com/beta/index.html",
-    hostname: "venduapp.com",
     androidScheme: "https",
     cleartext: false,
-    allowNavigation: ["venduapp.com", "www.venduapp.com"],
+    allowNavigation: [],
   },
   ios: {
     contentInset: "never",
-    limitsNavigationsToAppBoundDomains: false,
+    limitsNavigationsToAppBoundDomains: true,
   },
   android: {
     allowMixedContent: false,

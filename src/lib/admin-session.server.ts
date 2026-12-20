@@ -1,7 +1,7 @@
 /** Signed admin sessions for the VendU moderation console (server-only). */
 
 function secret(): string {
-  const s = process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? process.env["SUPABASE_URL"];
+  const s = process.env["ADMIN_SESSION_SECRET"];
   if (!s) throw new Error("Admin sessions are not configured");
   return s;
 }
@@ -24,9 +24,9 @@ async function sign(payload: string): Promise<string> {
   return b64url(new Uint8Array(sig));
 }
 
-/** 12-hour signed token: "<email>|<expiry>.<hmac>" */
+/** 2-hour signed token: "<email>|<expiry>.<hmac>" */
 export async function issueAdminToken(email: string): Promise<string> {
-  const payload = `${email}|${Date.now() + 12 * 60 * 60 * 1000}`;
+  const payload = `${email}|${Date.now() + 2 * 60 * 60 * 1000}`;
   return `${b64url(new TextEncoder().encode(payload))}.${await sign(payload)}`;
 }
 
@@ -40,7 +40,11 @@ export async function adminEmailFromToken(token: unknown): Promise<string | null
   } catch {
     return null;
   }
-  if ((await sign(payload)) !== sig) return null;
+  const expected = await sign(payload);
+  if (expected.length !== sig.length) return null;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
+  if (diff !== 0) return null;
   const [email, expRaw] = payload.split("|");
   if (!email || !expRaw) return null;
   if (Number(expRaw) < Date.now()) return null;

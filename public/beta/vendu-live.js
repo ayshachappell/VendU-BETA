@@ -36,6 +36,8 @@
     } catch (e) { return domain(); }
   }
   function initialOf(n) { return String(n || "?").trim().charAt(0).toUpperCase() || "?"; }
+  function sImg(u) { return window.venduSafeImg ? window.venduSafeImg(u) : ""; }
+  function sUrl(u) { return window.venduSafeUrl ? window.venduSafeUrl(u) : "#"; }
   function ago(iso) {
     var t = Date.parse(iso || "") || Date.now();
     var m = Math.max(0, Math.round((Date.now() - t) / 60000));
@@ -97,7 +99,7 @@
         jobs: 0,
         since: String(new Date(v.createdAt || Date.now()).getFullYear()),
         c: 0,
-        avatar: v.avatarUrl || "",
+        avatar: sImg(v.avatarUrl || ""),
         avail: v.live ? 1 : 0,
         pays: pays,
         socials: v.socials || {},
@@ -107,7 +109,7 @@
         services: services,
         campus: cid,
         gallery: (v.photos || []).map(function (p) {
-          return { src: p.url, fit: "cover", label: p.caption || "", desc: p.caption || "", link: p.link || "" };
+          return { src: sImg(p.url), fit: "cover", label: p.caption || "", desc: p.caption || "", link: p.link ? sUrl(p.link) : "" };
         }),
       });
     });
@@ -127,15 +129,15 @@
           id: numId(p.id), uuid: p.id, live: 1, emoji: "🛍️", name: p.title,
           price: p.priceLabel || "", tag: (p.badges && p.badges[0]) || "Sell",
           c: 0, by: who, bi: initialOf(who), bc: 5, campus: cid,
-          avatar: p.authorAvatar || "", avail: p.authorLive ? 1 : 0,
-          img: p.imageUrl || "", sold: !!p.sold, mine: isMine(p.authorEmail),
+          avatar: sImg(p.authorAvatar || ""), avail: p.authorLive ? 1 : 0,
+          img: sImg(p.imageUrl || ""), sold: !!p.sold, mine: isMine(p.authorEmail),
         });
         return;
       }
       if (p.kind === "request") {
         REQUESTS.push({
           id: numId(p.id), uuid: p.id, live: 1, who: who, in: initialOf(who),
-          c: 3, barter: 0, txt: p.body || p.title, campus: cid, img: p.imageUrl || "",
+          c: 3, barter: 0, txt: p.body || p.title, campus: cid, img: sImg(p.imageUrl || ""),
           mine: isMine(p.authorEmail), avatar: p.authorAvatar || "", avail: p.authorLive ? 1 : 0,
         });
         return;
@@ -199,7 +201,7 @@
       if (!r || !r.ok || !r.profile) return;
       var p = r.profile;
       if (p.studentName || p.displayName) state.studentName = state.studentName || p.studentName || p.displayName;
-      if (p.avatarUrl) state.avatar = state.avatar || p.avatarUrl;
+      if (p.avatarUrl) state.avatar = state.avatar || sImg(p.avatarUrl);
       if (p.bio) state.about = p.bio;
       if (p.socials && typeof p.socials === "object") {
         state.socials = Object.keys(p.socials).filter(function (k) { return p.socials[k]; }).map(function (k) {
