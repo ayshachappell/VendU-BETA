@@ -97,3 +97,17 @@ tool refuses bucket rows and would reject the whole file.
    reverts all data and structure written after that snapshot; export first. Owner must confirm a backup dated
    before the apply exists — the assistant cannot see the backup list.
 3. Storage files are not part of backups or exports.
+
+## Dec 21 18:42 UTC: lockdown APPLIED LIVE (owner-approved)
+- Main merged into this branch first (PR #1, no conflicts). Owner confirmed a backup dated 2026-12-21 06:23:07 UTC.
+- Applied as database update `0009_security_lockdown_dec20`, storage line omitted (bucket verified private before and after).
+- After: 30 tables, row security on all, 0 tables give anything to anonymous or signed-in app users, the app's server has full access on all 30.
+  Block table, email-change table, ban field, phone-verified field and the three new rules exist. Row counts unchanged (6 students, 3 profiles).
+- Live tampering attempts with a real signed-in session for test@venduapp.com (no account changes) and as anonymous: all refused
+  (make self Founder, review without booking, direct booking, self-credited qualified referral, direct message, direct deal edit,
+  reading payment handles from deals/storefronts/profiles, reading student records signed-in and anonymous, writing blocks, reading moderation list, anonymous event write).
+- App server after lockdown: preview and published site both resolve a campus (reads and writes through the server) and return events.
+- Rollback file unchanged: `supabase/rollback/20261220130000_security_lockdown_dec20.rollback.sql`.
+- Found and fixed during the tap-through (both builds): the Profile screen showed raw page code instead of the name and buttons.
+- Still not done: signed-in student flows after lockdown (needs two confirmed .edu test accounts), block/ban through the app,
+  stale rows, admin secret, email provider. Not published, not merged to main.
