@@ -23,6 +23,7 @@ import {
   requestIp,
   touchStudent,
 } from "@/lib/edu-verification.server";
+import { withMainPass } from "@/lib/main-pass.server";
 
 function bearer(request: Request): string {
   const m = /^Bearer\s+(.+)$/i.exec((request.headers.get("authorization") ?? "").trim());
@@ -105,7 +106,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
             const result = await passwordLogin(email, password);
             if (result.ok) {
               await touchStudent(email);
-              return json({ ok: true, email, session: result.session });
+              return withMainPass(json({ ok: true, email, session: result.session }), email);
             }
             return json({ ok: false, message: "That email and password didn't match." }, 401);
           }
@@ -120,7 +121,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
           const result = await passwordLogin(email, password);
           if (!result.ok) return json({ ok: false, message: result.message }, 401);
           await touchStudent(email);
-          return json({ ok: true, email, session: result.session });
+          return withMainPass(json({ ok: true, email, session: result.session }), email);
         }
 
         /* Second half of the company sign-in: the emailed code proves the
@@ -144,7 +145,10 @@ export const Route = createFileRoute("/api/public/auth/password")({
           if (isDemoOnlyEmail(email)) return json({ ok: true, email, demo: true });
           await recordStudent(email, normalizeBuild(body["build"], request, email), null);
           await touchStudent(email);
-          return json({ ok: true, email, internal: true, session: result.session });
+          return withMainPass(
+            json({ ok: true, email, internal: true, session: result.session }),
+            email,
+          );
         }
 
         const auth = await requireStudent(request);

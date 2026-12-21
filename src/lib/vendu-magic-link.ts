@@ -27,7 +27,7 @@ function targetBuild(params: URLSearchParams): Build {
 function landingFor(build: Build, email: string): { build: Build; base: string } {
   const e = email.trim().toLowerCase();
   const founder = e === "ayshac@venduapp.com";
-  const owner = founder || e.endsWith("@integroservicegroup.com");
+  const owner = founder || e === "ayshac@integroservicegroup.com";
   if (e.endsWith("@venduapp.com") && !founder)
     return { build: "beta", base: "/beta/index.html?mode=demo" };
   if (build === "main" && owner) return { build: "main", base: "/main/index.html" };

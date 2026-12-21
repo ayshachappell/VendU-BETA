@@ -18,6 +18,7 @@ export const Route = createFileRoute("/app")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "robots", content: "noindex" },
     ],
   }),
   component: AppRedirect,
@@ -25,7 +26,25 @@ export const Route = createFileRoute("/app")({
 
 function AppRedirect() {
   useEffect(() => {
-    window.location.replace("/main/index.html");
+    // Main is owner/admin only. Ask the server for the owner pass with the
+    // signed-in session; the server sends everyone without it to Beta.
+    let token = "";
+    try {
+      const saved = JSON.parse(localStorage.getItem("vendu_session_v1") ?? "null") as {
+        access_token?: string;
+      } | null;
+      token = saved?.access_token ?? "";
+    } catch {
+      /* no saved session */
+    }
+    const open = () => window.location.replace("/main/index.html");
+    if (!token) return open();
+    void fetch("/api/public/auth/main-pass", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .catch(() => undefined)
+      .finally(open);
   }, []);
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-6 text-center">

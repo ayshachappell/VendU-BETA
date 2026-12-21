@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as BetaRouteImport } from './routes/beta'
+import { Route as MainSplatRouteImport } from './routes/main/$'
 import { Route as ApiPublicFeedRouteImport } from './routes/api/public/feed'
 import { Route as ApiPublicMessagesRouteImport } from './routes/api/public/messages'
 import { Route as ApiPublicProfileRouteImport } from './routes/api/public/profile'
@@ -22,6 +23,7 @@ import { Route as ApiPublicVendorRouteImport } from './routes/api/public/vendor'
 import { Route as ApiPublicAccountDeleteRouteImport } from './routes/api/public/account/delete'
 import { Route as ApiPublicAccountEmailChangeRouteImport } from './routes/api/public/account/email-change'
 import { Route as ApiPublicAdminModerateRouteImport } from './routes/api/public/admin/moderate'
+import { Route as ApiPublicAuthMainPassRouteImport } from './routes/api/public/auth/main-pass'
 import { Route as ApiPublicAuthPasswordRouteImport } from './routes/api/public/auth/password'
 import { Route as ApiPublicCampusEventsRouteImport } from './routes/api/public/campus/events'
 import { Route as ApiPublicCampusNearestRouteImport } from './routes/api/public/campus/nearest'
@@ -56,6 +58,11 @@ const AppRoute = AppRouteImport.update({
 const BetaRoute = BetaRouteImport.update({
   id: '/beta',
   path: '/beta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MainSplatRoute = MainSplatRouteImport.update({
+  id: '/main/$',
+  path: '/main/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicFeedRoute = ApiPublicFeedRouteImport.update({
@@ -102,6 +109,11 @@ const ApiPublicAccountEmailChangeRoute =
 const ApiPublicAdminModerateRoute = ApiPublicAdminModerateRouteImport.update({
   id: '/api/public/admin/moderate',
   path: '/api/public/admin/moderate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAuthMainPassRoute = ApiPublicAuthMainPassRouteImport.update({
+  id: '/api/public/auth/main-pass',
+  path: '/api/public/auth/main-pass',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicAuthPasswordRoute = ApiPublicAuthPasswordRouteImport.update({
@@ -187,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
   '/beta': typeof BetaRoute
+  '/main/$': typeof MainSplatRoute
   '/api/public/feed': typeof ApiPublicFeedRoute
   '/api/public/messages': typeof ApiPublicMessagesRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
@@ -196,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/api/public/account/delete': typeof ApiPublicAccountDeleteRoute
   '/api/public/account/email-change': typeof ApiPublicAccountEmailChangeRoute
   '/api/public/admin/moderate': typeof ApiPublicAdminModerateRoute
+  '/api/public/auth/main-pass': typeof ApiPublicAuthMainPassRoute
   '/api/public/auth/password': typeof ApiPublicAuthPasswordRoute
   '/api/public/campus/events': typeof ApiPublicCampusEventsRoute
   '/api/public/campus/nearest': typeof ApiPublicCampusNearestRoute
@@ -217,6 +231,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
   '/beta': typeof BetaRoute
+  '/main/$': typeof MainSplatRoute
   '/api/public/feed': typeof ApiPublicFeedRoute
   '/api/public/messages': typeof ApiPublicMessagesRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
@@ -226,6 +241,7 @@ export interface FileRoutesByTo {
   '/api/public/account/delete': typeof ApiPublicAccountDeleteRoute
   '/api/public/account/email-change': typeof ApiPublicAccountEmailChangeRoute
   '/api/public/admin/moderate': typeof ApiPublicAdminModerateRoute
+  '/api/public/auth/main-pass': typeof ApiPublicAuthMainPassRoute
   '/api/public/auth/password': typeof ApiPublicAuthPasswordRoute
   '/api/public/campus/events': typeof ApiPublicCampusEventsRoute
   '/api/public/campus/nearest': typeof ApiPublicCampusNearestRoute
@@ -248,6 +264,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/app': typeof AppRoute
   '/beta': typeof BetaRoute
+  '/main/$': typeof MainSplatRoute
   '/api/public/feed': typeof ApiPublicFeedRoute
   '/api/public/messages': typeof ApiPublicMessagesRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
@@ -257,6 +274,7 @@ export interface FileRoutesById {
   '/api/public/account/delete': typeof ApiPublicAccountDeleteRoute
   '/api/public/account/email-change': typeof ApiPublicAccountEmailChangeRoute
   '/api/public/admin/moderate': typeof ApiPublicAdminModerateRoute
+  '/api/public/auth/main-pass': typeof ApiPublicAuthMainPassRoute
   '/api/public/auth/password': typeof ApiPublicAuthPasswordRoute
   '/api/public/campus/events': typeof ApiPublicCampusEventsRoute
   '/api/public/campus/nearest': typeof ApiPublicCampusNearestRoute
@@ -280,6 +298,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/beta'
+    | '/main/$'
     | '/api/public/feed'
     | '/api/public/messages'
     | '/api/public/profile'
@@ -289,6 +308,7 @@ export interface FileRouteTypes {
     | '/api/public/account/delete'
     | '/api/public/account/email-change'
     | '/api/public/admin/moderate'
+    | '/api/public/auth/main-pass'
     | '/api/public/auth/password'
     | '/api/public/campus/events'
     | '/api/public/campus/nearest'
@@ -310,6 +330,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/beta'
+    | '/main/$'
     | '/api/public/feed'
     | '/api/public/messages'
     | '/api/public/profile'
@@ -319,6 +340,7 @@ export interface FileRouteTypes {
     | '/api/public/account/delete'
     | '/api/public/account/email-change'
     | '/api/public/admin/moderate'
+    | '/api/public/auth/main-pass'
     | '/api/public/auth/password'
     | '/api/public/campus/events'
     | '/api/public/campus/nearest'
@@ -340,6 +362,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/beta'
+    | '/main/$'
     | '/api/public/feed'
     | '/api/public/messages'
     | '/api/public/profile'
@@ -349,6 +372,7 @@ export interface FileRouteTypes {
     | '/api/public/account/delete'
     | '/api/public/account/email-change'
     | '/api/public/admin/moderate'
+    | '/api/public/auth/main-pass'
     | '/api/public/auth/password'
     | '/api/public/campus/events'
     | '/api/public/campus/nearest'
@@ -371,6 +395,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AppRoute: typeof AppRoute
   BetaRoute: typeof BetaRoute
+  MainSplatRoute: typeof MainSplatRoute
   ApiPublicFeedRoute: typeof ApiPublicFeedRoute
   ApiPublicMessagesRoute: typeof ApiPublicMessagesRoute
   ApiPublicProfileRoute: typeof ApiPublicProfileRoute
@@ -380,6 +405,7 @@ export interface RootRouteChildren {
   ApiPublicAccountDeleteRoute: typeof ApiPublicAccountDeleteRoute
   ApiPublicAccountEmailChangeRoute: typeof ApiPublicAccountEmailChangeRoute
   ApiPublicAdminModerateRoute: typeof ApiPublicAdminModerateRoute
+  ApiPublicAuthMainPassRoute: typeof ApiPublicAuthMainPassRoute
   ApiPublicAuthPasswordRoute: typeof ApiPublicAuthPasswordRoute
   ApiPublicCampusEventsRoute: typeof ApiPublicCampusEventsRoute
   ApiPublicCampusNearestRoute: typeof ApiPublicCampusNearestRoute
@@ -425,6 +451,13 @@ declare module '@tanstack/react-router' {
       path: '/beta'
       fullPath: '/beta'
       preLoaderRoute: typeof BetaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/main/$': {
+      id: '/main/$'
+      path: '/main/$'
+      fullPath: '/main/$'
+      preLoaderRoute: typeof MainSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/feed': {
@@ -488,6 +521,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/admin/moderate'
       fullPath: '/api/public/admin/moderate'
       preLoaderRoute: typeof ApiPublicAdminModerateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/main-pass': {
+      id: '/api/public/auth/main-pass'
+      path: '/api/public/auth/main-pass'
+      fullPath: '/api/public/auth/main-pass'
+      preLoaderRoute: typeof ApiPublicAuthMainPassRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/auth/password': {
@@ -603,6 +643,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AppRoute: AppRoute,
   BetaRoute: BetaRoute,
+  MainSplatRoute: MainSplatRoute,
   ApiPublicFeedRoute: ApiPublicFeedRoute,
   ApiPublicMessagesRoute: ApiPublicMessagesRoute,
   ApiPublicProfileRoute: ApiPublicProfileRoute,
@@ -612,6 +653,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAccountDeleteRoute: ApiPublicAccountDeleteRoute,
   ApiPublicAccountEmailChangeRoute: ApiPublicAccountEmailChangeRoute,
   ApiPublicAdminModerateRoute: ApiPublicAdminModerateRoute,
+  ApiPublicAuthMainPassRoute: ApiPublicAuthMainPassRoute,
   ApiPublicAuthPasswordRoute: ApiPublicAuthPasswordRoute,
   ApiPublicCampusEventsRoute: ApiPublicCampusEventsRoute,
   ApiPublicCampusNearestRoute: ApiPublicCampusNearestRoute,

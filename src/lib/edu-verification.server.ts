@@ -15,6 +15,14 @@ export function normalizeEduEmail(raw: unknown): string | null {
   return email;
 }
 
+/** The only owner/admin addresses (owner decision 2026-12-21). Main and the
+ *  admin console are open to these and nobody else: not other company
+ *  addresses, not addresses added through settings, never tester addresses. */
+export const OWNER_ADMIN_EMAILS: readonly string[] = [
+  "ayshac@integroservicegroup.com",
+  "ayshac@venduapp.com",
+];
+
 /** Company domain whose addresses keep permanent access to both builds. */
 export const CEO_DOMAIN = "integroservicegroup.com";
 
@@ -133,7 +141,7 @@ const mainAllowed = new WeakMap<Request, boolean>();
 
 /** True when this company (owner/admin) address may use the Main build. */
 export function mayUseMain(email: string | null | undefined): boolean {
-  return !!email && isCeoEmail(String(email).trim().toLowerCase());
+  return !!email && OWNER_ADMIN_EMAILS.includes(String(email).trim().toLowerCase());
 }
 
 /** The build the request's page address names, or null when it names none. */

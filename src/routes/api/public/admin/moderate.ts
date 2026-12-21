@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  isCeoEmail,
+  mayUseMain,
   json,
   normalizeBuild,
   rateLimited,
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
             (await rateLimited(requestIp(request), "admin-ip", 20, 3600000))
           )
             return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
-          if (!email || !isCeoEmail(email)) return json({ ok: true });
+          if (!email || !mayUseMain(email)) return json({ ok: true });
           const res = await requestEmailCode(email);
           if (!res.ok) return json({ ok: false, message: res.message }, 429);
           return json({ ok: true });
@@ -53,7 +53,7 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
           const code = str(raw["code"], 10).replace(/\D/g, "");
           if (await rateLimited(email || "unknown", "admin-verify", 10, 3600000))
             return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
-          if (!email || !isCeoEmail(email))
+          if (!email || !mayUseMain(email))
             return json({ ok: false, message: "That code didn't work." }, 401);
           const res = await verifyEmailCode(email, code);
           if (!res.ok) return json({ ok: false, message: res.message }, 401);
@@ -62,7 +62,7 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
 
         // --- everything below requires a valid admin token -----------------
         const adminEmail = await adminEmailFromToken(raw["token"]);
-        if (!adminEmail || !isCeoEmail(adminEmail)) {
+        if (!adminEmail || !mayUseMain(adminEmail)) {
           return json({ ok: false, message: "Admin sign-in required." }, 401);
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

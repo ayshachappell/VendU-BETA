@@ -253,6 +253,8 @@
 
   W.signOut = function () {
     clearSession();
+    /* Give back the owner pass for the Main page. */
+    try { fetch("/api/public/auth/main-pass", { method: "DELETE", keepalive: true }).catch(function () {}); } catch (e) {}
     if (window.venduClearAccountStorage) { window.venduClearAccountStorage(); return; }
     [localStorage, sessionStorage].forEach(function (store) {
       try {

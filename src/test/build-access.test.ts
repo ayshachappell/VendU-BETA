@@ -28,6 +28,13 @@ describe("Main is owner/admin only", () => {
     expect(mayUseMain(FOUNDER)).toBe(true);
   });
 
+  it("only the two named owner/admin addresses count, not the whole company", () => {
+    expect(INTEGRO).toBe("ayshac@integroservicegroup.com");
+    expect(mayUseMain("info@integroservicegroup.com")).toBe(false);
+    expect(mayUseMain("someone@integroservicegroup.com")).toBe(false);
+    expect(mayUseMain("tests@venduapp.com")).toBe(false);
+  });
+
   it("a student is always placed on Beta, whatever the page or body says", () => {
     for (const email of [STUDENT, OTHER_CAMPUS, TESTER]) {
       expect(normalizeBuild("main", from("/main/index.html"), email)).toBe("beta");

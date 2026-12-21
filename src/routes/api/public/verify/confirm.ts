@@ -6,6 +6,7 @@ import {
   normalizeBuild,
   recordStudent,
 } from "@/lib/edu-verification.server";
+import { withMainPass } from "@/lib/main-pass.server";
 
 /** Called when a student opens the emailed sign-in link. Records the verification
  *  server-side so the original device/tab can unlock even if the link opened
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/api/public/verify/confirm")({
         const gradYear =
           typeof gradYearRaw === "string" && /^\d{4}$/.test(gradYearRaw) ? gradYearRaw : null;
         await recordStudent(email, normalizeBuild(body["build"], request, email), gradYear);
-        return json({ ok: true, email });
+        return withMainPass(json({ ok: true, email }), email);
       },
     },
   },
