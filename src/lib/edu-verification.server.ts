@@ -26,8 +26,9 @@ export const OWNER_ADMIN_EMAILS: readonly string[] = [
   "ayshac@integroservicegroup.com",
   "ayshac@venduapp.com",
 ];
-/** Admin only: Main and the admin console, but not a Founder/owner. */
-export const ADMIN_EMAILS: readonly string[] = ["admin@venduapp.com"];
+/** Admin only: Main and the admin console, but not a Founder/owner.
+ *  Empty since 2026-12-21: the owner removed admin@venduapp.com. */
+export const ADMIN_EMAILS: readonly string[] = [];
 /** Tester/demo only: no Main, no admin console, no live session. */
 export const TESTER_EMAILS: readonly string[] = ["test@venduapp.com", "tests@venduapp.com"];
 /** Sign-in removed by the owner, including .edu placeholders. The app
@@ -37,6 +38,7 @@ export const REMOVED_EMAILS: readonly string[] = [
   "help@integroservicegroup.com",
   "test@school.edu",
   "test@spelman.edu",
+  "admin@venduapp.com",
 ];
 
 const clean = (email: unknown) =>
@@ -308,10 +310,7 @@ export async function recordStudent(email: string, build: Build, gradYear: strin
   await supabaseAdmin.from("students").upsert(
     {
       email,
-      school_domain:
-        isInternalEmail(email)
-          ? INTERNAL_DEFAULT_CAMPUS_DOMAIN
-          : schoolDomain(email),
+      school_domain: isInternalEmail(email) ? INTERNAL_DEFAULT_CAMPUS_DOMAIN : schoolDomain(email),
       grad_year: gradYear,
       build,
       verified_at: now,

@@ -9,13 +9,13 @@ import {
 } from "@/lib/edu-verification.server";
 
 const OWNERS = ["ayshac@venduapp.com", "ayshac@integroservicegroup.com"];
-const ADMIN = "admin@venduapp.com";
 const TESTERS = ["test@venduapp.com", "tests@venduapp.com"];
 const REMOVED = [
   "info@integroservicegroup.com",
   "help@integroservicegroup.com",
   "test@school.edu",
   "test@spelman.edu",
+  "admin@venduapp.com",
 ];
 
 describe("who may sign in (owner decision 2026-12-21)", () => {
@@ -27,12 +27,18 @@ describe("who may sign in (owner decision 2026-12-21)", () => {
     }
   });
 
-  it("admin@venduapp.com: Main and admin console, live account, not the Founder", () => {
-    expect(normalizeAccessEmail(ADMIN)).toBe(ADMIN);
-    expect(mayUseMain(ADMIN)).toBe(true);
-    expect(isStaffEmail(ADMIN)).toBe(true);
-    expect(isDemoOnlyEmail(ADMIN)).toBe(false);
-    expect(isFounderEmail(ADMIN)).toBe(false);
+  it("only ayshac@venduapp.com has the Founder posting features", () => {
+    expect(isFounderEmail("ayshac@venduapp.com")).toBe(true);
+    expect(isFounderEmail("ayshac@integroservicegroup.com")).toBe(false);
+  });
+
+  it("admin@venduapp.com (removed 2026-12-21): no sign-in, no Main, no admin console", () => {
+    for (const e of ["admin@venduapp.com", " Admin@VendUApp.com "]) {
+      expect(normalizeAccessEmail(e)).toBeNull();
+      expect(mayUseMain(e)).toBe(false);
+      expect(isStaffEmail(e)).toBe(false);
+      expect(isInternalEmail(e)).toBe(false);
+    }
   });
 
   it("testers: demo only, no Main, no admin console", () => {

@@ -26,10 +26,7 @@ function targetBuild(params: URLSearchParams): Build {
  *  enforces it too); tester addresses open the sample version of Beta. */
 function landingFor(build: Build, email: string): { build: Build; base: string } {
   const e = email.trim().toLowerCase();
-  const staff =
-    e === "ayshac@venduapp.com" ||
-    e === "ayshac@integroservicegroup.com" ||
-    e === "admin@venduapp.com";
+  const staff = e === "ayshac@venduapp.com" || e === "ayshac@integroservicegroup.com";
   if (e === "test@venduapp.com" || e === "tests@venduapp.com")
     return { build: "beta", base: "/beta/index.html?mode=demo" };
   if (build === "main" && staff) return { build: "main", base: "/main/index.html" };

@@ -138,3 +138,18 @@ tool refuses bucket rows and would reject the whole file.
 - Inventory before deletion: none of the four had a profile, storefront, post, comment, message, deal, booking, review, referral, report, event, block or file.
 - After: 5 sign-in accounts and 5 student records remain, all approved addresses, unchanged. The four addresses stay on the removed list in code, so they cannot sign up again.
 - Rollback: the sign-in accounts held nothing and can only be brought back by restoring a database backup from before 20:27 UTC (which also reverts everything written since); the student record can be re-entered from the values above.
+
+## Dec 21 20:45 UTC: admin@venduapp.com removed (owner-approved, live database; code in preview only)
+- Reason: the owner has the same access through ayshac@venduapp.com and ayshac@integroservicegroup.com.
+- Inventory before deletion: sign-in account (id 2f287611-c861-4841-b64f-fa698c275142, created and last signed in 2026-09-21, 1 session, 1 sign-in token, both from the Dec 21 access checks),
+  student record (id c1ceaeb9-ae80-451c-bf38-d7367f76044d, campus fvsu.edu, beta, starter, not founder, no grad year, verified 2026-09-21),
+  empty profile (id a9e73a63-64d1-4fd8-b3fe-271b8e0dd7df, created by the Dec 21 access check, no name/photo/bio/phone/payments),
+  referral code JMMAC2D (created by the same check, never used), 8 attempt-counter rows.
+  No storefront, post, comment, like, message, deal, booking, review, referral, report, event, block, notification or file.
+- Deleted with the app's own account-deletion routine (no failed steps), plus 3 attempt-counter rows the refusal retest created.
+- Code: the admin list is now empty and admin@venduapp.com is on the removed list (server, sign-in return page, both sign-in screens, v72). It cannot sign in, sign up, open Main or reach the admin console.
+- After: 4 sign-in accounts and 4 student records remain (two owner addresses, two testers), unchanged.
+- Checks: `bunx vitest run` (16 pass). Server: admin@ password login, code login, code check and sign-up refused before any email is sent; admin-console sign-in sends nothing and its code check is refused.
+  Real check-only sessions: both owner addresses get the Main pass, the Main page, Beta profile and live feed; both testers get no pass, are redirected from Main and refused the live feed. Anonymous /beta, /main/index.html and /app all end on Beta with no page errors.
+- Rollback: restore admin@venduapp.com in `ADMIN_EMAILS` and take it off `REMOVED_EMAILS` (one commit to revert); the account would then be recreated at its next sign-in. The old empty records can be re-entered from the values above or restored from a backup taken before 20:43 UTC.
+- Still open: admin console needs the admin secret; real .edu students untested; not published, not merged to main.

@@ -85,7 +85,7 @@
   /* The sample (demo) version lives at the Beta address only. */
   if(/[?&]mode=demo(&|$)/.test(location.search)){location.replace('/beta/index.html?mode=demo');}
   window.VendU=window.VendU||{};window.VendU.DEMO=false;
-  var B='/main/', V='v71';
+  var B='/main/', V='v72';
   var l=document.createElement('link');
   l.rel='stylesheet'; l.href=B+'vendu-shared.css?v='+V;
   document.head.appendChild(l);
@@ -2283,7 +2283,7 @@ function onboarding(){
     var pwBusy=false;
     var goBtn=document.getElementById('pwGo');
     /* Company accounts (CEO and @venduapp.com testers) sign in with the email alone. */
-    function isInternalLogin(e){var v=String(e||'').trim().toLowerCase();return v==='ayshac@integroservicegroup.com'||v==='admin@venduapp.com'||isTesterEmail(v);}
+    function isInternalLogin(e){var v=String(e||'').trim().toLowerCase();return v==='ayshac@integroservicegroup.com'||isTesterEmail(v);}
     var pwField=document.getElementById('pwPass');
     var pwEmailEl=document.getElementById('pwEmail');
     function syncPwField(){pwField.style.display=isInternalLogin(pwEmailEl.value)?'none':'';}
@@ -2338,8 +2338,8 @@ function onboarding(){
       var v=(document.getElementById('eduIn').value||'').trim().toLowerCase();
       if(!VendU.looksLikeEmail(v)){fail('Enter a valid email address');return;}
       if(isFounderEmail(v)){if(!state.legalOK){fail('Please read and agree to the Terms, Privacy Policy and Guidelines to continue');return;}state.eduEmail=v;state.acctEmail=v;state.eduErr='';state.pwLogin=true;state.pwCodeSent=false;onboarding();toast('Founder sign-in \\u2014 enter your password, or leave it blank for an emailed sign-in link');return;}
-      if(isTesterEmail(v)||isCEOEmail(v)||v==='admin@venduapp.com'){if(!state.legalOK){fail('Please read and agree to the Terms, Privacy Policy and Guidelines to continue');return;}state.eduEmail=v;state.acctEmail='';state.eduErr='';state.pwLogin=true;state.pwCodeSent=false;onboarding();toast('We will email you a sign-in link to continue');return;}
-      if(!VendU.looksLikeEdu(v)&&!isFounderEmail(v)&&!isCEOEmail(v)&&!isTesterEmail(v)&&v.trim().toLowerCase()!=='admin@venduapp.com'){fail('Use your college .edu email address');return;}
+      if(isTesterEmail(v)||isCEOEmail(v)){if(!state.legalOK){fail('Please read and agree to the Terms, Privacy Policy and Guidelines to continue');return;}state.eduEmail=v;state.acctEmail='';state.eduErr='';state.pwLogin=true;state.pwCodeSent=false;onboarding();toast('We will email you a sign-in link to continue');return;}
+      if(!VendU.looksLikeEdu(v)&&!isFounderEmail(v)&&!isCEOEmail(v)&&!isTesterEmail(v)){fail('Use your college .edu email address');return;}
       if(!state.legalOK){fail('Please read and agree to the Terms, Privacy Policy and Guidelines to continue');return;}
       var _pw=((document.getElementById('eduPw')||{}).value)||'',_pw2=((document.getElementById('eduPw2')||{}).value)||'';
       if(_pw.length<8){fail('Create a password with at least 8 characters');return;}
