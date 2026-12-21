@@ -131,3 +131,10 @@ tool refuses bucket rows and would reject the whole file.
 - A removed address holding an old saved sign-in is refused by the server and signed out on that device.
 - Checks: `bunx vitest run` (15 pass); real check-only sessions for both owners, admin, tester and info@ against the server; sign-in requests for removed/unlisted addresses refused before any email is sent; 25 browser landings.
 - Open: admin console still needs the admin secret; admin@venduapp.com needs a working mailbox to receive its sign-in code; real .edu students untested.
+
+## Dec 21 20:27 UTC: stale accounts deleted (owner-approved, live database)
+- Deleted with the app's own account-deletion routine (no failed steps): sign-in accounts for info@ and help@integroservicegroup.com, test@school.edu, test@spelman.edu,
+  plus the one student record for info@ (id a7f9bdb1-5bdc-4122-a273-f6bc4c2f4e7e, campus fvsu.edu, beta, starter, permanent-access flag on, created 2026-09-12, verified 2026-09-21).
+- Inventory before deletion: none of the four had a profile, storefront, post, comment, message, deal, booking, review, referral, report, event, block or file.
+- After: 5 sign-in accounts and 5 student records remain, all approved addresses, unchanged. The four addresses stay on the removed list in code, so they cannot sign up again.
+- Rollback: the sign-in accounts held nothing and can only be brought back by restoring a database backup from before 20:27 UTC (which also reverts everything written since); the student record can be re-entered from the values above.
