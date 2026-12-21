@@ -3,11 +3,15 @@ import {
   json,
   logAttempt,
   normalizeEduEmail,
+  passwordLogin,
+  rateLimited,
   requestEmailCode,
   requireStudent,
   schoolDomain,
+  tooManyRequests,
 } from "@/lib/edu-verification.server";
 import { domainForEmail } from "@/lib/vendu-core.server";
+import { moveAccountEmail } from "@/lib/account-data.server";
 
 type Body = Record<string, unknown>;
 
@@ -56,6 +60,35 @@ export const Route = createFileRoute("/api/public/account/email-change")({
               409,
             );
           }
+          /* Fresh proof it is really the account owner: the current password
+             is typed again. A signed-in session alone is not enough. */
+          if (await rateLimited(email, "email-change", 3, 24 * 60 * 60 * 1000))
+            return json(
+              { ok: false, message: "Too many email changes today. Try again tomorrow." },
+              429,
+            );
+          const password = typeof raw["password"] === "string" ? raw["password"] : "";
+          if (!password)
+            return json(
+              { ok: false, needsPassword: true, message: "Enter your current password to continue." },
+              401,
+            );
+          const proof = await passwordLogin(email, password);
+          if (!proof.ok)
+            return json(
+              {
+                ok: false,
+                needsPassword: true,
+                message:
+                  "That password didn't match. If you never set one, add a password in Settings first.",
+              },
+              401,
+            );
+          if (await tooManyRequests(next))
+            return json(
+              { ok: false, message: "Too many emails sent to that address. Try again in an hour." },
+              429,
+            );
           await logAttempt(next, `${PENDING}${email}`);
           const origin = new URL(request.url).origin;
           const sent = await requestEmailCode(next, `${origin}/`);
@@ -92,39 +125,12 @@ export const Route = createFileRoute("/api/public/account/email-change")({
           await supabaseAdmin.from("profiles").delete().eq("email", email);
           await supabaseAdmin.from("referral_codes").delete().eq("email", email);
 
-          await supabaseAdmin
-            .from("students")
-            .update({ email, school_domain: domain, last_active_at: new Date().toISOString() })
-            .eq("email", previous);
-          await supabaseAdmin
-            .from("profiles")
-            .update({ email, campus_domain: domain })
-            .eq("email", previous);
-          await supabaseAdmin
-            .from("vendors")
-            .update({ owner_email: email, campus_domain: domain })
-            .eq("owner_email", previous);
-          await supabaseAdmin
-            .from("posts")
-            .update({ author_email: email, campus_domain: domain })
-            .eq("author_email", previous);
-          await Promise.all([
-            supabaseAdmin.from("referral_codes").update({ email }).eq("email", previous),
-            supabaseAdmin.from("post_likes").update({ student_email: email }).eq("student_email", previous),
-            supabaseAdmin.from("post_comments").update({ student_email: email }).eq("student_email", previous),
-            supabaseAdmin.from("bookings").update({ student_email: email }).eq("student_email", previous),
-            supabaseAdmin.from("reviews").update({ student_email: email }).eq("student_email", previous),
-            supabaseAdmin.from("referrals").update({ referred_email: email }).eq("referred_email", previous),
-            supabaseAdmin
-              .from("campus_events")
-              .update({ creator_email: email, domain })
-              .eq("creator_email", previous),
-            supabaseAdmin.from("event_interests").update({ student_email: email }).eq("student_email", previous),
-            supabaseAdmin
-              .from("event_notifications")
-              .update({ recipient_email: email })
-              .eq("recipient_email", previous),
-          ]);
+          const { failed } = await moveAccountEmail(previous, email, domain);
+          if (failed.includes("students"))
+            return json(
+              { ok: false, moved: false, message: "Could not move your account. Nothing was changed." },
+              500,
+            );
 
           await supabaseAdmin
             .from("verification_attempts")
@@ -132,7 +138,17 @@ export const Route = createFileRoute("/api/public/account/email-change")({
             .eq("email", email)
             .like("kind", `${PENDING}%`);
 
-          return json({ ok: true, moved: true, from: previous, email, domain });
+          if (failed.length) console.error("email change incomplete", { steps: failed });
+          return json({
+            ok: failed.length === 0,
+            moved: true,
+            from: previous,
+            email,
+            domain,
+            ...(failed.length
+              ? { message: "Your account moved, but some history did not. Contact support." }
+              : {}),
+          });
         }
 
         return json({ ok: false, message: "Unknown action." }, 400);

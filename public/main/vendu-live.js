@@ -81,7 +81,7 @@
         uuid: v.id,
         live: 1,
         me: !!mine,
-        owner: String(v.ownerEmail || "").toLowerCase(),
+        owner: String(v.ownerEmail || v.ownerId || "").toLowerCase(),
         founder: v.founder ? 1 : 0,
         name: v.shopName,
         init: initialOf(v.shopName),
@@ -131,6 +131,7 @@
           c: 0, by: who, bi: initialOf(who), bc: 5, campus: cid,
           avatar: sImg(p.authorAvatar || ""), avail: p.authorLive ? 1 : 0,
           img: sImg(p.imageUrl || ""), sold: !!p.sold, mine: isMine(p.authorEmail),
+          owner: String(p.authorEmail || p.authorId || "").toLowerCase(),
         });
         return;
       }
@@ -139,6 +140,7 @@
           id: numId(p.id), uuid: p.id, live: 1, who: who, in: initialOf(who),
           c: 3, barter: 0, txt: p.body || p.title, campus: cid, img: sImg(p.imageUrl || ""),
           mine: isMine(p.authorEmail), avatar: p.authorAvatar || "", avail: p.authorLive ? 1 : 0,
+          owner: String(p.authorEmail || p.authorId || "").toLowerCase(),
         });
         return;
       }
@@ -146,7 +148,7 @@
       var vendor = HUSTLES.filter(function (h) { return h.uuid && h.uuid === p.vendorId; })[0];
       if (!vendor) {
         /* older or unlinked storefront updates: match the author's shop */
-        var mail = String(p.authorEmail || "").toLowerCase();
+        var mail = String(p.authorEmail || p.authorId || "").toLowerCase();
         vendor = HUSTLES.filter(function (h) { return h.owner && mail && h.owner === mail; })[0];
       }
       if (!vendor && isMine(p.authorEmail)) {

@@ -14,6 +14,10 @@ import {
 type Body = Record<string, unknown>;
 
 /** Student profiles: saved on the server so they follow the person to any device. */
+function tourDoneIn(notify: unknown): boolean {
+  return !!notify && typeof notify === "object" && (notify as Record<string, unknown>)["tourDone"] === true;
+}
+
 export const Route = createFileRoute("/api/public/profile")({
   server: {
     handlers: {
@@ -31,11 +35,13 @@ export const Route = createFileRoute("/api/public/profile")({
         if ("response" in auth0) return auth0.response;
         if (action === "get") {
           const email = str(raw["email"], 254).toLowerCase();
-          if (!email) return json({ ok: false, message: "Missing person." }, 400);
+          const id = str(raw["id"], 64);
+          const byId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+          if (!email && !byId) return json({ ok: false, message: "Missing person." }, 400);
           const { data } = await supabaseAdmin
             .from("profiles")
             .select("*")
-            .eq("email", email)
+            .eq(byId ? "id" : "email", byId ? id : email)
             .maybeSingle();
           return json({ ok: true, profile: publicProfile(data) });
         }
@@ -50,6 +56,7 @@ export const Route = createFileRoute("/api/public/profile")({
           return json({
             ok: true,
             profile: ownProfile(row),
+            tourDone: tourDoneIn(row?.["notify"]),
             refCode: code,
           });
         }
@@ -108,7 +115,24 @@ export const Route = createFileRoute("/api/public/profile")({
             }
             patch["payments"] = out;
           }
-          if (raw["notify"] && typeof raw["notify"] === "object") patch["notify"] = raw["notify"];
+          /* Tutorial completion lives on the account (inside the saved
+             preferences), so a new phone does not replay a finished tutorial.
+             It can be set but never cleared by a preferences save. */
+          if ((raw["notify"] && typeof raw["notify"] === "object") || raw["tourDone"] === true) {
+            const { data: cur } = await supabaseAdmin
+              .from("profiles")
+              .select("notify")
+              .eq("email", email)
+              .maybeSingle();
+            const saved = (cur?.["notify"] ?? {}) as Record<string, unknown>;
+            const next: Record<string, unknown> =
+              raw["notify"] && typeof raw["notify"] === "object" && !Array.isArray(raw["notify"])
+                ? { ...(raw["notify"] as Record<string, unknown>) }
+                : { ...saved };
+            if (tourDoneIn(saved) || raw["tourDone"] === true) next["tourDone"] = true;
+            else delete next["tourDone"];
+            patch["notify"] = next;
+          }
 
           const { data, error } = await supabaseAdmin
             .from("profiles")
@@ -117,7 +141,12 @@ export const Route = createFileRoute("/api/public/profile")({
             .select("*")
             .maybeSingle();
           if (error) return json({ ok: false, message: "Could not save your profile." }, 500);
-          return json({ ok: true, profile: ownProfile(data), campusLocked });
+          return json({
+            ok: true,
+            profile: ownProfile(data),
+            tourDone: tourDoneIn(data?.["notify"]),
+            campusLocked,
+          });
         }
 
         /* Keeps the green "using the app now" dot honest. */

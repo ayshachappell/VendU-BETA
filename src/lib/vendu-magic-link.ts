@@ -46,16 +46,12 @@ export function handleMagicLinkReturn(): boolean {
 
   const unlock = (email: string, forward?: string) => {
     try {
-      localStorage.setItem(
-        STUDENT_KEY[build],
-        JSON.stringify({ email, at: Date.now(), build }),
-      );
+      localStorage.setItem(STUDENT_KEY[build], JSON.stringify({ email, at: Date.now(), build }));
     } catch {
       /* storage blocked */
     }
     window.location.replace(`${base}#verified${forward ? `&${forward}` : ""}`);
   };
-
 
   if (token) {
     const email = emailFromJwt(token);
@@ -78,7 +74,6 @@ export function handleMagicLinkReturn(): boolean {
       return true;
     }
   }
-
 
   if (tokenHash || code) {
     void fetch("/api/public/verify/link", {

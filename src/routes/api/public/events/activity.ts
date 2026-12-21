@@ -36,7 +36,7 @@ export const Route = createFileRoute("/api/public/events/activity")({
         }
 
         const action = str(raw["action"], 32);
-        const build = normalizeBuild(raw["build"]);
+        const build = normalizeBuild(raw["build"], request);
         const email = auth.email;
         const internal = isFounderEmail(email) || isCeoEmail(email);
         const homeDomain = await homeDomainFor(email);

@@ -6,3 +6,10 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+src/integrations/supabase
+src/data
+public
+android
+ios
+supabase/config.toml
+.oj-cache

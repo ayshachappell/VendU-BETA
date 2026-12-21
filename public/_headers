@@ -1,0 +1,7 @@
+# Frame protection and content policy for the app pages and files.
+# The editor preview addresses stay allowed so previews keep working.
+/*
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'self' https://lovable.dev https://*.lovable.dev https://*.lovable.app https://*.lovableproject.com; object-src 'none'; base-uri 'self'; form-action 'self'

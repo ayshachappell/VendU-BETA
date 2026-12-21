@@ -44,12 +44,41 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/** On the live site, pages may not be placed inside another site's frame and
+ *  may not load plugins or be re-based. Previews are left alone so the
+ *  Lovable editor can still show them. */
+function withSecurityHeaders(request: Request, response: Response): Response {
+  let host = "";
+  try {
+    host = new URL(request.url).hostname.toLowerCase();
+  } catch {
+    return response;
+  }
+  if (host !== "venduapp.com" && host !== "www.venduapp.com") return response;
+  try {
+    const headers = new Headers(response.headers);
+    headers.set("X-Frame-Options", "SAMEORIGIN");
+    if (!headers.has("Content-Security-Policy"))
+      headers.set(
+        "Content-Security-Policy",
+        "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+      );
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  } catch {
+    return response;
+  }
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return withSecurityHeaders(request, await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

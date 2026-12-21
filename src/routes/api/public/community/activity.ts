@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/public/community/activity")({
         }
 
         const action = str(raw["action"], 32);
-        const build = normalizeBuild(raw["build"]);
+        const build = normalizeBuild(raw["build"], request);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         const auth = await requireStudent(request);

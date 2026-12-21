@@ -33,7 +33,7 @@ function cleanCampusText(raw: unknown, max: number): string | null {
   if (typeof raw !== "string") return null;
   const v = raw.trim().replace(/\s+/g, " ");
   if (!v || v.length > max) return null;
-  return /^[\p{L}\p{N}][\p{L}\p{N} .,'&()\-]*$/u.test(v) ? v : null;
+  return /^[\p{L}\p{N}][\p{L}\p{N} .,'&()-]*$/u.test(v) ? v : null;
 }
 
 /** Resolve (and, for a real .edu / known school, auto-create) the campus for

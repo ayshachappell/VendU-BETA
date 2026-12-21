@@ -93,7 +93,7 @@ export const Route = createFileRoute("/api/public/notify/appointment")({
         } catch {
           return json({ ok: false, message: "Bad request." }, 400);
         }
-        const build = normalizeBuild(raw.build);
+        const build = normalizeBuild(raw.build, request);
         const vendorId = safeText(raw.vendorId, 64);
         if (!vendorId) return json({ ok: false, message: "Missing booking." }, 400);
 

@@ -76,6 +76,15 @@ function paymentMethodNames(payments: unknown): string[] {
     .slice(0, 8);
 }
 
+/** Short display labels: markup characters are removed before saving. */
+function plainLabel(raw: unknown, max: number): string {
+  return str(raw, max * 2)
+    .replace(/[<>"`\\]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
 const BOOST_MS = 72 * 3600 * 1000; // a user boost lasts 72 hours
 const BOOST_COOLDOWN_MS = 72 * 3600 * 1000; // then 72 hours before the next one
 
@@ -110,7 +119,7 @@ function shapeVendor(
     campusDomain: v["campus_domain"],
     shopName: v["shop_name"],
     tagline: v["tagline"] ?? "",
-    category: v["category"] ?? "",
+    category: plainLabel(v["category"], 40),
     accentColor: v["accent_color"] ?? "",
     layout: v["layout"] ?? "window",
     avatarUrl: cleanUrl(v["avatar_url"]) ?? "",
@@ -170,7 +179,7 @@ export const Route = createFileRoute("/api/public/vendor")({
           return json({ ok: false, message: "Bad request." }, 400);
         }
         const action = str(raw["action"], 24);
-        const build = normalizeBuild(raw["build"]);
+        const build = normalizeBuild(raw["build"], request);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         // Every read and write requires a verified student. Campus is derived
@@ -380,7 +389,7 @@ export const Route = createFileRoute("/api/public/vendor")({
             campus_domain: domain,
             shop_name: shopName,
             tagline: str(raw["tagline"], 140) || null,
-            category: str(raw["category"], 40) || null,
+            category: plainLabel(raw["category"], 40) || null,
             accent_color: /^#[0-9a-f]{6}$/i.test(str(raw["accentColor"], 7))
               ? str(raw["accentColor"], 7)
               : null,

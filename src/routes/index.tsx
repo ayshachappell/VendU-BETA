@@ -14,8 +14,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "The VendU App Beta — Campus Marketplace for Students" },
       {
         property: "og:description",
-        content:
-          "Sell your stuff, book a service, get paid — on your campus.",
+        content: "Sell your stuff, book a service, get paid — on your campus.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -48,4 +47,3 @@ function MainRedirect() {
     </main>
   );
 }
-

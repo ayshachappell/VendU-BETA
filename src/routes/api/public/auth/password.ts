@@ -129,7 +129,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
           const result = await internalCodeVerify(email, String(body["code"] ?? ""));
           if (!result.ok) return json({ ok: false, message: result.message }, 401);
           if (isDemoOnlyEmail(email)) return json({ ok: true, email, demo: true });
-          await recordStudent(email, normalizeBuild(body["build"]), null);
+          await recordStudent(email, normalizeBuild(body["build"], request), null);
           await touchStudent(email);
           return json({ ok: true, email, internal: true, session: result.session });
         }

@@ -34,7 +34,7 @@ export const Route = createFileRoute("/api/public/report")({
       GET: async ({ request }) => {
         const auth = await requireStudent(request);
         if ("response" in auth) return auth.response;
-        const build = normalizeBuild(new URL(request.url).searchParams.get("build"));
+        const build = normalizeBuild(new URL(request.url).searchParams.get("build"), request);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data, error } = await supabaseAdmin
           .from("moderation_blocks")
@@ -72,7 +72,7 @@ export const Route = createFileRoute("/api/public/report")({
         if (await rateLimited(email, "content_report", 10, 60 * 60 * 1000))
           return json({ ok: false, message: "Too many reports. Try again in a bit." }, 429);
 
-        const build = normalizeBuild(raw["build"]);
+        const build = normalizeBuild(raw["build"], request);
         const campus = await homeDomainFor(email);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

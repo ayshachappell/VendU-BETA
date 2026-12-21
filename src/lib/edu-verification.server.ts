@@ -110,9 +110,31 @@ export function schoolDomain(email: string): string {
   return email.split("@")[1] ?? "";
 }
 
-export function normalizeBuild(raw: unknown): Build {
+/** Which build a request belongs to, read from the page address it came
+ *  from (/beta/... or /main/... on this same site), never from the body. */
+export function buildFromRequest(request?: Request): Build | null {
+  if (!request) return null;
+  try {
+    const referer = request.headers.get("referer");
+    if (!referer) return null;
+    const page = new URL(referer);
+    if (page.host !== new URL(request.url).host) return null;
+    if (/^\/beta(\/|$)/.test(page.pathname)) return "beta";
+    if (/^\/(main|app)(\/|$)/.test(page.pathname)) return "main";
+  } catch {
+    /* unreadable address: fall through */
+  }
+  return null;
+}
+
+/** Build for this request. Order: the server setting, then the page address
+ *  the request came from. The value in the body is only a fallback for
+ *  callers with no page address (the bundled native shell, the site root). */
+export function normalizeBuild(raw: unknown, request?: Request): Build {
   const forced = process.env["VENDU_BUILD"];
   if (forced === "beta" || forced === "main") return forced;
+  const derived = buildFromRequest(request);
+  if (derived) return derived;
   return raw === "beta" ? "beta" : "main";
 }
 
@@ -407,11 +429,14 @@ export async function requireStudent(
       .select("banned_at,tier")
       .eq("email", email)
       .maybeSingle();
-    if (stu && ((stu as any).banned_at || (stu as any).tier === "banned"))
+    const row = stu as unknown as { banned_at?: string | null; tier?: string | null } | null;
+    if (row && (row.banned_at || row.tier === "banned"))
       return {
         response: json({ ok: false, message: "This account cannot access The VendU App." }, 403),
       };
-  } catch {}
+  } catch {
+    /* ban lookup unavailable: the verified-student check below still applies */
+  }
   if (!(await isVerifiedStudent(email))) {
     return {
       response: json(

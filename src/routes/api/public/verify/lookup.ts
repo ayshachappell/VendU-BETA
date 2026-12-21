@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/public/verify/lookup")({
           return json({ ok: false, verified: false }, 400);
         }
         const payload = body as { lookupToken?: unknown; email?: unknown };
-        let email = await emailFromVerificationLookupToken(payload?.lookupToken);
+        const email = await emailFromVerificationLookupToken(payload?.lookupToken);
         if (!email) return json({ ok: false, verified: false }, 401);
         return json({ ok: true, verified: await isVerifiedStudent(email) });
       },

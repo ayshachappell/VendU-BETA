@@ -18,6 +18,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const KINDS = ["text", "image", "voice", "gif", "sticker", "file", "location", "contact"];
 
+/* File signatures are raw bytes, so control characters are intended here. */
+/* eslint-disable no-control-regex */
 /* Only these attachment types may be stored, verified against magic bytes.
    Script-capable types (html/svg/js) are never accepted. */
 const ALLOWED_TYPES: Record<string, { ext: string; sig: RegExp[] }> = {
@@ -54,6 +56,8 @@ const ALLOWED_TYPES: Record<string, { ext: string; sig: RegExp[] }> = {
   "application/vnd.ms-excel": { ext: "xls", sig: [/^\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1/] },
   "application/vnd.ms-powerpoint": { ext: "ppt", sig: [/^\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1/] },
 };
+
+/* eslint-enable no-control-regex */
 
 function bytesMatchType(type: string, bytes: Buffer): boolean {
   const spec = ALLOWED_TYPES[type];
@@ -138,13 +142,22 @@ function publicAttachment(raw: unknown, build: string, conversationId: string) {
   return null;
 }
 
-function publicMessage(row: Record<string, unknown>, build: string, conversationId: string) {
+function publicMessage(
+  row: Record<string, unknown>,
+  build: string,
+  conversationId: string,
+  viewer: string,
+) {
+  const mine = String(row["sender_email"] ?? "").toLowerCase() === viewer;
   const kind =
     KINDS.includes(String(row["kind"])) || row["kind"] === "system" ? String(row["kind"]) : "text";
   const isSystem = kind === "system" && !row["sender_email"];
   return {
     id: row["id"],
-    senderEmail: isSystem ? null : row["sender_email"],
+    // Only the viewer's own address is ever echoed back; the other person
+    // is identified by name and the `mine` flag.
+    senderEmail: !isSystem && mine ? viewer : null,
+    mine: !isSystem && mine,
     senderName: isSystem ? "VendU" : cleanName(row["sender_name"]),
     kind: isSystem ? "system" : kind === "system" ? "text" : kind,
     body: str(row["body"], MAX_TEXT),
@@ -225,6 +238,11 @@ function maskTransaction(row: Record<string, unknown>, viewer: string) {
       : [],
   );
   const viewerIsBuyer = String(row["buyer_email"] ?? "").toLowerCase() === viewer;
+  const viewerIsSeller = String(row["seller_email"] ?? "").toLowerCase() === viewer;
+  // The other person's address never leaves the server.
+  tx["buyer_email"] = viewerIsBuyer ? viewer : null;
+  tx["seller_email"] = viewerIsSeller ? viewer : null;
+  tx["role"] = viewerIsSeller ? "seller" : "buyer";
   tx["payment_methods"] =
     viewerIsBuyer && !row["seller_met_at"] ? methods.map((p) => ({ app: p.app })) : methods;
   tx["seller_name"] = cleanName(row["seller_name"]);
@@ -252,7 +270,7 @@ export const Route = createFileRoute("/api/public/messages")({
         if (!raw || typeof raw !== "object" || Array.isArray(raw))
           return json({ ok: false, message: "Bad request." }, 400);
         const action = str(raw["action"], 32);
-        const build = normalizeBuild(raw["build"]);
+        const build = normalizeBuild(raw["build"], request);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         async function serverNameFor(who: string): Promise<string> {
@@ -402,6 +420,7 @@ export const Route = createFileRoute("/api/public/messages")({
             { data: read },
             { data: peerVendor },
             peerName,
+            { data: peerProfile },
           ] = await Promise.all([
             supabaseAdmin
               .from("conversation_messages")
@@ -429,6 +448,7 @@ export const Route = createFileRoute("/api/public/messages")({
               .eq("published", true)
               .maybeSingle(),
             serverNameFor(peerEmail),
+            supabaseAdmin.from("profiles").select("id").eq("email", peerEmail).maybeSingle(),
           ]);
           const readAt = Date.parse(String(read?.read_at ?? "")) || 0;
           const hiddenTime = Date.parse(hiddenAt ?? "") || 0;
@@ -442,7 +462,8 @@ export const Route = createFileRoute("/api/public/messages")({
           return {
             id,
             name: peerName,
-            peerEmail,
+            // Opaque profile id; the other person's email stays on the server.
+            peerId: peerProfile?.id ? String(peerProfile.id) : null,
             color: /^#[0-9a-f]{6}$/i.test(String(peerVendor?.accent_color ?? ""))
               ? peerVendor!.accent_color
               : null,
@@ -453,7 +474,7 @@ export const Route = createFileRoute("/api/public/messages")({
                 String(m.sender_email ?? "").toLowerCase() !== email &&
                 Date.parse(String(m.created_at)) > readAt,
             ).length,
-            messages: visible.map((m) => publicMessage(m as Record<string, unknown>, build, id)),
+            messages: visible.map((m) => publicMessage(m as Record<string, unknown>, build, id, email)),
             transactions: (transactions ?? [])
               .filter((tx) => Date.parse(String(tx.created_at)) > hiddenTime)
               .map((tx) => maskTransaction(tx as Record<string, unknown>, email)),
@@ -670,7 +691,18 @@ export const Route = createFileRoute("/api/public/messages")({
               { ok: false, message: "Too many new conversations. Try again later." },
               429,
             );
-          const peerEmail = str(raw["peerEmail"], 254).toLowerCase();
+          /* The browser names the other person by opaque profile id. An
+             address is still accepted for older app versions. */
+          let peerEmail = str(raw["peerEmail"], 254).toLowerCase();
+          const peerId = str(raw["peerId"], 64);
+          if (UUID.test(peerId)) {
+            const { data: peerRow } = await supabaseAdmin
+              .from("profiles")
+              .select("email")
+              .eq("id", peerId)
+              .maybeSingle();
+            peerEmail = String(peerRow?.email ?? "").toLowerCase();
+          }
           const [a, b] = [email, peerEmail].sort() as [string, string];
           const { data: existing } = EMAIL.test(peerEmail)
             ? await supabaseAdmin
@@ -914,7 +946,7 @@ export const Route = createFileRoute("/api/public/messages")({
           ]);
           return json({
             ok: true,
-            message: publicMessage(data as Record<string, unknown>, build, conversationId),
+            message: publicMessage(data as Record<string, unknown>, build, conversationId, email),
           });
         }
 

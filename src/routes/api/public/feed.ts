@@ -31,7 +31,7 @@ export const Route = createFileRoute("/api/public/feed")({
           return json({ ok: false, message: "Bad request." }, 400);
         }
         const action = str(raw["action"], 24);
-        const build = normalizeBuild(raw["build"]);
+        const build = normalizeBuild(raw["build"], request);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         // Auth first for every action, reads included. Campus comes from the

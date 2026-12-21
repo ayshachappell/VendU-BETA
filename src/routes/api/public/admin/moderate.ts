@@ -9,6 +9,7 @@ import {
   verifyEmailCode,
 } from "@/lib/edu-verification.server";
 import { adminEmailFromToken, issueAdminToken } from "@/lib/admin-session.server";
+import { deleteAccountEverywhere } from "@/lib/account-data.server";
 
 function str(v: unknown, max = 400): string {
   return String(v ?? "")
@@ -19,7 +20,7 @@ function str(v: unknown, max = 400): string {
 /**
  * Moderation console API. Access is limited to CEO / admin addresses, proven
  * with a one-time code emailed to that address; the console then holds a
- * signed 12-hour token.
+ * signed 2-hour token.
  */
 export const Route = createFileRoute("/api/public/admin/moderate")({
   server: {
@@ -90,7 +91,7 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
           const id = str(raw["reportId"], 60);
           const kind = str(raw["kind"], 20);
           const targetId = str(raw["targetId"], 120);
-          const build = normalizeBuild(raw["build"]);
+          const build = normalizeBuild(raw["build"], request);
 
           let upErr: unknown = null;
           if (decision === "hide" || decision === "remove") {
@@ -132,13 +133,18 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
         if (action === "deleteAccount") {
           const email = str(raw["email"], 254).toLowerCase();
           if (!email) return json({ ok: false, message: "Missing email." }, 400);
-          await Promise.all([
-            supabaseAdmin.from("bookings").delete().eq("student_email", email),
-            supabaseAdmin.from("reviews").delete().eq("student_email", email),
-            supabaseAdmin.from("referrals").delete().eq("referred_email", email),
-            supabaseAdmin.from("verification_attempts").delete().eq("email", email),
-          ]);
-          await supabaseAdmin.from("students").delete().eq("email", email);
+          // Same full routine a student's own deletion uses; nothing is
+          // reported as done unless every step finished.
+          const { failed } = await deleteAccountEverywhere(email);
+          if (failed.length)
+            return json(
+              {
+                ok: false,
+                message: `Deletion did not finish (${failed.length} step${failed.length === 1 ? "" : "s"} failed): ${failed.slice(0, 8).join(", ")}`,
+                failed,
+              },
+              500,
+            );
           return json({ ok: true });
         }
 

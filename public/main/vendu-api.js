@@ -67,6 +67,7 @@
     var headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
     return fetch(path, {
+      referrerPolicy: "same-origin",
       method: "POST",
       cache: "no-store",
       headers: headers,
@@ -205,8 +206,8 @@
 
   /* Moving to a new school email: the change only lands after the student
      opens the sign-in link sent to the new address. */
-  W.startEmailChange = function (email) {
-    return authPost("/api/public/account/email-change", { action: "start", email: email });
+  W.startEmailChange = function (email, password) {
+    return authPost("/api/public/account/email-change", { action: "start", email: email, password: password || "" });
   };
   W.finishEmailChange = function () {
     return authPost("/api/public/account/email-change", { action: "complete" }).catch(function () {
@@ -351,7 +352,13 @@
     return authPost("/api/public/messages", payload);
   };
   W.listMessages = function (build) { return W.messageAction({ action: "list", build: build }); };
-  W.openConversation = function (peerEmail, peerName, myName, build) { return W.messageAction({ action: "open", peerEmail: peerEmail, peerName: peerName, myName: myName, build: build }); };
+  W.openConversation = function (peer, peerName, myName, build) {
+    /* The other person is named by an opaque profile id, never by email. */
+    var body = { action: "open", peerName: peerName, myName: myName, build: build };
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(peer || ""))) body.peerId = peer;
+    else body.peerEmail = peer;
+    return W.messageAction(body);
+  };
   W.sendMessage = function (payload) { payload.action = "send"; return W.messageAction(payload); };
   W.markConversationRead = function (conversationId, build) { return W.messageAction({ action: "read", conversationId: conversationId, build: build }); };
   W.hideConversation = function (conversationId, build) { return W.messageAction({ action: "hide", conversationId: conversationId, build: build }); };
@@ -378,6 +385,7 @@
     var query = String(q || "").trim();
     var url = "/api/public/campus/search?q=" + encodeURIComponent(query) + "&_=" + Date.now();
     return fetch(url, {
+      referrerPolicy: "same-origin",
       method: "GET",
       cache: "no-store",
       headers: { "Accept": "application/json", "Cache-Control": "no-cache" },
@@ -404,7 +412,10 @@
     body.action = "save";
     return authPost("/api/public/profile", body);
   };
-  W.getProfile = function (email) { return authPost("/api/public/profile", { action: "get", email: email }); };
+  W.getProfile = function (who) {
+    var isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(who || ""));
+    return authPost("/api/public/profile", isId ? { action: "get", id: who } : { action: "get", email: who });
+  };
   W.presencePing = function () { return authPost("/api/public/profile", { action: "ping" }); };
 
   /* ---- real storefronts ---- */

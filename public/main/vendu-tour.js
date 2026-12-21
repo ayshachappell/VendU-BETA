@@ -251,8 +251,18 @@
       try {
         localStorage.setItem(KEY, "1");
       } catch (e) {}
+      /* Remember it on the account too, so a new phone does not replay it. */
+      try {
+        if (W.saveProfile && W.student && W.student() && !(typeof state !== "undefined" && state && (state.tester || state.demoContent)))
+          W.saveProfile({ tourDone: true }).catch(function () {});
+      } catch (e) {}
+      account = "done";
     }
   }
+
+  /* "unknown" until the account is asked once; then "done" or "open". */
+  var account = "unknown";
+  var asking = false;
 
   function dots() {
     var pct = Math.round(((i + 1) / Math.max(1, list.length)) * 100);
@@ -629,6 +639,27 @@
       if (!force && localStorage.getItem(KEY)) return;
     } catch (e) {}
     if (running) return;
+    /* A signed-in student who finished the tutorial on another device does
+       not see it again: ask the account once before the first automatic run. */
+    if (!force && account === "unknown") {
+      var real = false;
+      try { real = !!(W.myProfile && W.student && W.student()) && !(typeof state !== "undefined" && state && (state.tester || state.demoContent)); } catch (e) {}
+      if (real) {
+        if (asking) return;
+        asking = true;
+        W.myProfile().then(function (r) {
+          asking = false;
+          if (r && r.ok && r.tourDone) {
+            account = "done";
+            try { localStorage.setItem(KEY, "1"); } catch (e) {}
+            return;
+          }
+          account = "open";
+          W.startTour();
+        }).catch(function () { asking = false; account = "open"; W.startTour(); });
+        return;
+      }
+    }
     running = true;
     try { if (W.onTour) W.onTour(true); } catch (e) {}
     list = steps().filter(function (s) {

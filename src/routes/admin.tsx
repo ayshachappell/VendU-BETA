@@ -5,7 +5,10 @@ export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
       { title: "The VendU App Moderation Console" },
-      { name: "description", content: "Admin-only console to review reported VendU profiles and listings." },
+      {
+        name: "description",
+        content: "Admin-only console to review reported VendU profiles and listings.",
+      },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "The VendU App Moderation Console" },
       { property: "og:description", content: "Admin-only console for VendU trust & safety." },
@@ -185,14 +188,20 @@ function AdminConsole() {
               <button style={pill} onClick={() => act(r, "hide")}>
                 Deactivate
               </button>
-              <button style={{ ...pill, borderColor: "#E11D48", color: "#E11D48" }} onClick={() => act(r, "remove")}>
+              <button
+                style={{ ...pill, borderColor: "#E11D48", color: "#E11D48" }}
+                onClick={() => act(r, "remove")}
+              >
                 Delete content
               </button>
               <button style={pill} onClick={() => act(r, "dismiss")}>
                 Dismiss
               </button>
               {r.reporter_email && (
-                <a style={{ ...pill, textDecoration: "none" }} href={`mailto:support@venduapp.com?subject=VendU report ${r.id}`}>
+                <a
+                  style={{ ...pill, textDecoration: "none" }}
+                  href={`mailto:support@venduapp.com?subject=VendU report ${r.id}`}
+                >
                   Email support
                 </a>
               )}

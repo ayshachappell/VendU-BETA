@@ -22,7 +22,10 @@ function domainIndex(): Map<string, School> {
 
 /** jane@mail.mercer.edu -> mercer.edu when the parent domain is known. */
 export function normalizeDomain(raw: unknown): string | null {
-  const v = String(raw ?? "").trim().toLowerCase().replace(/^.*@/, "");
+  const v = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^.*@/, "");
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(v)) return null;
   return v;
 }
@@ -43,9 +46,32 @@ export function lookupSchool(domain: string): School | null {
 /** Common student-mail subdomains that are the SAME school as the parent.
  *  live.mercer.edu / mail.mercer.edu -> mercer.edu */
 const SUB_PREFIXES = new Set([
-  "live", "mail", "email", "my", "mymail", "go", "u", "students", "student",
-  "stu", "alumni", "knights", "cougars", "eagles", "vols", "webmail", "smail",
-  "g", "gm", "gmail", "owl", "owls", "rams", "tigers", "bears", "lions",
+  "live",
+  "mail",
+  "email",
+  "my",
+  "mymail",
+  "go",
+  "u",
+  "students",
+  "student",
+  "stu",
+  "alumni",
+  "knights",
+  "cougars",
+  "eagles",
+  "vols",
+  "webmail",
+  "smail",
+  "g",
+  "gm",
+  "gmail",
+  "owl",
+  "owls",
+  "rams",
+  "tigers",
+  "bears",
+  "lions",
 ]);
 
 /** Collapse a school email domain to the one canonical campus domain, so every
@@ -71,14 +97,19 @@ export function campusDomainForAccount(rawDomain: string): string {
   return canonicalDomain(domain);
 }
 
-
 /** mercer.edu -> "Mercer" when the dataset has no entry. */
 export function prettyFromDomain(domain: string): string {
-  const core = domain.replace(/\.(edu|com|org|net)(\.[a-z]{2})?$/, "").split(".").pop() ?? domain;
-  return core
-    .replace(/[-_]+/g, " ")
-    .replace(/\b[a-z]/g, (c) => c.toUpperCase())
-    .trim() || domain;
+  const core =
+    domain
+      .replace(/\.(edu|com|org|net)(\.[a-z]{2})?$/, "")
+      .split(".")
+      .pop() ?? domain;
+  return (
+    core
+      .replace(/[-_]+/g, " ")
+      .replace(/\b[a-z]/g, (c) => c.toUpperCase())
+      .trim() || domain
+  );
 }
 
 export function searchSchools(query: string, limit = 12) {
@@ -101,8 +132,16 @@ export function searchSchools(query: string, limit = 12) {
 
 /** Small palette so every campus gets a stable, sensible accent. */
 const PALETTE = [
-  "#5A2BE0", "#0F766E", "#B91C1C", "#1D4ED8", "#B45309",
-  "#7C2D12", "#065F46", "#9D174D", "#4338CA", "#0369A1",
+  "#5A2BE0",
+  "#0F766E",
+  "#B91C1C",
+  "#1D4ED8",
+  "#B45309",
+  "#7C2D12",
+  "#065F46",
+  "#9D174D",
+  "#4338CA",
+  "#0369A1",
 ];
 
 export function accentForDomain(domain: string): string {
