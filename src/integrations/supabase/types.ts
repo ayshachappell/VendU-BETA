@@ -669,6 +669,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          parent_comment_id: string | null
           post_id: string
           student_email: string
         }
@@ -678,6 +679,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          parent_comment_id?: string | null
           post_id: string
           student_email: string
         }
@@ -686,10 +688,18 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          parent_comment_id?: string | null
           post_id?: string
           student_email?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "post_comments_parent_comment_id_fkey"
+            columns: ["parent_comment_id"]
+            isOneToOne: false
+            referencedRelation: "post_comments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "post_comments_post_id_fkey"
             columns: ["post_id"]
@@ -1125,6 +1135,7 @@ export type Database = {
           avatar_url: string | null
           badges: NonNullable<Json>
           boosted: boolean
+          boosted_at: string | null
           build: string
           campus_domain: string
           category: string | null
@@ -1149,6 +1160,7 @@ export type Database = {
           avatar_url?: string | null
           badges?: NonNullable<Json>
           boosted?: boolean
+          boosted_at?: string | null
           build?: string
           campus_domain: string
           category?: string | null
@@ -1172,6 +1184,7 @@ export type Database = {
           avatar_url?: string | null
           badges?: NonNullable<Json>
           boosted?: boolean
+          boosted_at?: string | null
           build?: string
           campus_domain?: string
           category?: string | null

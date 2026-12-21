@@ -57,6 +57,13 @@
       "when": 1791163257814,
       "tag": "0007_comment_replies_boost_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797873031157,
+      "tag": "0008_add_comment_replies_and_vendor_boosted_at",
+      "breakpoints": true
     }
   ]
 }
