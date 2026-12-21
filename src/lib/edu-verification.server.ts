@@ -413,6 +413,9 @@ export async function emailFromLinkParams(params: {
  * deletes on behalf of a student must go through requireStudent().
  * ------------------------------------------------------------------ */
 
+/** Requests whose session is real but whose address lost its access. */
+const accessRemoved = new WeakSet<Request>();
+
 /** Pull the verified email out of the request's `Authorization: Bearer` token. */
 export async function sessionEmail(request: Request): Promise<string | null> {
   const header = request.headers.get("authorization") ?? "";
@@ -421,7 +424,10 @@ export async function sessionEmail(request: Request): Promise<string | null> {
   const token = (match[1] ?? "").trim();
   if (!token || token.length > 4096) return null;
   const raw = await emailFromAccessToken(token);
-  return raw ? normalizeAccessEmail(raw) : null;
+  const email = raw ? normalizeAccessEmail(raw) : null;
+  // A genuine session for an address that may no longer sign in.
+  if (raw && !email) accessRemoved.add(request);
+  return email;
 }
 
 /** Either the signed-in student's email, or a ready-to-return 401 Response. */
@@ -429,6 +435,18 @@ export async function requireStudent(
   request: Request,
 ): Promise<{ email: string } | { response: Response }> {
   const email = await sessionEmail(request);
+  if (!email && accessRemoved.has(request)) {
+    return {
+      response: json(
+        {
+          ok: false,
+          accessRemoved: true,
+          message: "This address no longer has access to The VendU App.",
+        },
+        401,
+      ),
+    };
+  }
   if (!email) {
     return {
       response: json(

@@ -96,6 +96,12 @@
           if (data && data.useBeta && !W.IS_NATIVE && location.pathname.indexOf("/beta") !== 0) {
             location.replace("/beta/index.html");
           }
+          /* The owner removed this address: sign it out on this device. */
+          if (data && data.accessRemoved) {
+            try { W.signOut(); } catch (e) {}
+            if (!W.IS_NATIVE) location.replace(location.pathname);
+            return data;
+          }
           if (r.status === 401 && data && data.needsAuth && !retried) {
             return refreshSession().then(function (fresh) {
               if (!fresh) return data;

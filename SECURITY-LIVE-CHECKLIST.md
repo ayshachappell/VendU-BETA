@@ -124,3 +124,10 @@ tool refuses bucket rows and would reject the whole file.
 - Checks: `bunx vitest run` (9 pass). Server: anonymous, simulated students, real tester session, forged pass -> Main page refused (redirect to Beta); real Founder and Integro sessions -> pass issued, Main page served. Browser: 18 landings + mode labels.
 - Fixed on the way: privacy banner script error when a page redirects while loading (both builds).
 - Not checked: real .edu students (no confirmed test accounts); behaviour on the published site (not published). The other Main helper files (scripts, styles) are still public; they hold no student data and match Beta's.
+
+## Dec 21 20:20 UTC: named access roster (preview only, not published)
+- Only named non-.edu addresses sign in: two owner addresses, admin@venduapp.com (Main + admin console, not Founder), test@/tests@venduapp.com (demo only).
+- Removed in code, nothing deleted: info@ and help@integroservicegroup.com, test@school.edu, test@spelman.edu. Domain-wide access and the two old settings lists are no longer read.
+- A removed address holding an old saved sign-in is refused by the server and signed out on that device.
+- Checks: `bunx vitest run` (15 pass); real check-only sessions for both owners, admin, tester and info@ against the server; sign-in requests for removed/unlisted addresses refused before any email is sent; 25 browser landings.
+- Open: admin console still needs the admin secret; admin@venduapp.com needs a working mailbox to receive its sign-in code; real .edu students untested.
