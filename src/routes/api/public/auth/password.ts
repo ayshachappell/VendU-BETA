@@ -6,6 +6,9 @@ import {
   isFounderEmail,
   isDemoOnlyEmail,
   isVerifiedStudent,
+  mainLockedResponse,
+  mayUseMain,
+  buildFromRequest,
   json,
   logAttempt,
   normalizeAccessEmail,
@@ -49,6 +52,16 @@ export const Route = createFileRoute("/api/public/auth/password")({
           /* The emailed link returns to the site root, which forwards to the
              build the request came from — same as the student verify flow. */
           const origin = new URL(request.url).origin;
+          /* Main is owner/admin only: anyone else is sent to Beta before any
+             password check or email is attempted. */
+          const locked = mainLockedResponse(request, email);
+          if (locked) return locked;
+          /* An owner/admin who asked from Main returns to Main; every other
+             emailed link returns to the root, which opens Beta. */
+          const back =
+            buildFromRequest(request) === "main" && mayUseMain(email)
+              ? `${origin}/?build=main`
+              : `${origin}/`;
 
           /* Company addresses skip the password, but they still have to tap
              the sign-in link we email to that address. */
@@ -58,7 +71,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
             // Demo entry requires proof of mailbox ownership via emailed code.
             if (await rateLimited(email, "demo", 5, 3600000))
               return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
-            const r = await internalCodeRequest(email, `${origin}/`);
+            const r = await internalCodeRequest(email, back);
             if (!r.ok) return json({ ok: false, message: "Could not send a code right now." }, 502);
             return json({ ok: true, email, codeSent: true });
           }
@@ -67,14 +80,14 @@ export const Route = createFileRoute("/api/public/auth/password")({
              email a sign-in link instead (until a password is set). */
           if (isFounderEmail(email) && !normalizePassword(body["password"])) {
             await logAttempt(email, "login");
-            const result = await internalCodeRequest(email, `${origin}/`);
+            const result = await internalCodeRequest(email, back);
             if (!result.ok) return json({ ok: false, message: result.message }, 401);
             return json({ ok: true, email, internal: true, codeSent: true });
           }
 
           if (isInternalEmail(email) && !isFounderEmail(email)) {
             await logAttempt(email, "login");
-            const result = await internalCodeRequest(email, `${origin}/`);
+            const result = await internalCodeRequest(email, back);
             if (!result.ok) return json({ ok: false, message: result.message }, 401);
             return json({ ok: true, email, internal: true, codeSent: true });
           }
@@ -129,7 +142,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
           const result = await internalCodeVerify(email, String(body["code"] ?? ""));
           if (!result.ok) return json({ ok: false, message: result.message }, 401);
           if (isDemoOnlyEmail(email)) return json({ ok: true, email, demo: true });
-          await recordStudent(email, normalizeBuild(body["build"], request), null);
+          await recordStudent(email, normalizeBuild(body["build"], request, email), null);
           await touchStudent(email);
           return json({ ok: true, email, internal: true, session: result.session });
         }

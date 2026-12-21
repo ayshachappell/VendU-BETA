@@ -179,7 +179,6 @@ export const Route = createFileRoute("/api/public/vendor")({
           return json({ ok: false, message: "Bad request." }, 400);
         }
         const action = str(raw["action"], 24);
-        const build = normalizeBuild(raw["build"], request);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         // Every read and write requires a verified student. Campus is derived
@@ -188,6 +187,7 @@ export const Route = createFileRoute("/api/public/vendor")({
         // private fields stay stripped for them exactly like everyone else.
         const auth = await requireStudent(request);
         if ("response" in auth) return auth.response;
+        const build = normalizeBuild(raw["build"], request);
         const email = auth.email;
         const internal = isFounderEmail(email) || isCeoEmail(email);
         const homeDomain = await homeDomainFor(email);

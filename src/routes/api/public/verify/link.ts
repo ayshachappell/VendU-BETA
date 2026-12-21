@@ -27,7 +27,7 @@ export const Route = createFileRoute("/api/public/verify/link")({
         });
         const email = raw ? normalizeAccessEmail(raw) : null;
         if (!email) return json({ ok: false, message: "That link is no longer valid." }, 401);
-        await recordStudent(email, normalizeBuild(body["build"], request), null);
+        await recordStudent(email, normalizeBuild(body["build"], request, email), null);
         return json({ ok: true, email });
       },
     },

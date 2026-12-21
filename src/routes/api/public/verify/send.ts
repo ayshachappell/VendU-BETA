@@ -3,6 +3,7 @@ import {
   createVerificationLookupToken,
   json,
   logAttempt,
+  mainLockedResponse,
   normalizeAccessEmail,
   requestEmailCode,
   tooManyRequests,
@@ -25,6 +26,8 @@ export const Route = createFileRoute("/api/public/verify/send")({
             400,
           );
         }
+        const locked = mainLockedResponse(request, email);
+        if (locked) return locked;
         if (await tooManyRequests(email)) {
           return json(
             { ok: false, message: "Too many codes requested. Try again in an hour." },

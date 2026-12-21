@@ -29,11 +29,11 @@ export const Route = createFileRoute("/api/public/referral")({
           return json({ ok: false, message: "Bad request." }, 400);
         }
         const action = str(raw["action"], 24);
-        const build = normalizeBuild(raw["build"], request);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         const auth = await requireStudent(request);
         if ("response" in auth) return auth.response;
+        const build = normalizeBuild(raw["build"], request);
         const email = auth.email;
         const code = await referralCodeFor(email);
         const link = `${SHARE_BASE}/?ref=${code}`;

@@ -91,7 +91,7 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
           const id = str(raw["reportId"], 60);
           const kind = str(raw["kind"], 20);
           const targetId = str(raw["targetId"], 120);
-          const build = normalizeBuild(raw["build"], request);
+          const build = normalizeBuild(raw["build"], request, adminEmail);
 
           let upErr: unknown = null;
           if (decision === "hide" || decision === "remove") {

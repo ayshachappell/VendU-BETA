@@ -157,7 +157,7 @@
   };
   function loadBlocks() {
     var session = W.session && W.session();
-    if (!session || !session.access_token) return;
+    if (!session || !session.access_token || W.DEMO) return;
     fetch((W.API_BASE || "") + "/api/public/report?build=" + BUILD + "&t=" + Date.now(), {
       cache: "no-store",
       headers: { Authorization: "Bearer " + session.access_token },

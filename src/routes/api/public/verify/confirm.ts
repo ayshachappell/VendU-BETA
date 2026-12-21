@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/public/verify/confirm")({
         const gradYearRaw = body["gradYear"];
         const gradYear =
           typeof gradYearRaw === "string" && /^\d{4}$/.test(gradYearRaw) ? gradYearRaw : null;
-        await recordStudent(email, normalizeBuild(body["build"], request), gradYear);
+        await recordStudent(email, normalizeBuild(body["build"], request, email), gradYear);
         return json({ ok: true, email });
       },
     },

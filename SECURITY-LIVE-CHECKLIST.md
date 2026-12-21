@@ -111,3 +111,9 @@ tool refuses bucket rows and would reject the whole file.
 - Found and fixed during the tap-through (both builds): the Profile screen showed raw page code instead of the name and buttons.
 - Still not done: signed-in student flows after lockdown (needs two confirmed .edu test accounts), block/ban through the app,
   stale rows, admin secret, email provider. Not published, not merged to main.
+
+## Dec 21 19:10 UTC: routing by mode (preview only, not published)
+- Root cause of "Integro login in Beta landed on Main": emailed sign-in links return to the site root, which chose the build from a value saved in the browser and fell back to Main when it was missing (new tab, other browser, preview frame).
+- Now: root opens Beta unless the address says build=main AND the account is owner/admin. Server refuses Main-page requests from everyone else (`useBeta`). Demo has its own address `/beta/index.html?mode=demo` and its API layer refuses all live calls.
+- Checks: `bunx vitest run` (src/test/build-access.test.ts, 5 pass); /tmp browser run of 16 landings; tester live session refused on feed/vendor/profile save from Beta, Main and no page.
+- Not tested with real sessions: .edu student (two campuses), Founder, Integro admin. Emailed `?build=main` return link not exercised (needs the owner inbox).

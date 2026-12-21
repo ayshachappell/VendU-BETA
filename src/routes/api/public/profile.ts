@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { json, requireStudent, validDisplayName } from "@/lib/edu-verification.server";
+import {
+  isDemoOnlyEmail,
+  json,
+  requireStudent,
+  sessionEmail,
+  validDisplayName,
+} from "@/lib/edu-verification.server";
 import {
   cleanUrl,
   domainForEmail,
@@ -30,6 +36,13 @@ export const Route = createFileRoute("/api/public/profile")({
         }
         const action = str(raw["action"], 24);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        /* Tester addresses never get live access, but the app may confirm that
+           the session really is a tester before it opens the sample version. */
+        if (action === "me") {
+          const who = await sessionEmail(request);
+          if (who && isDemoOnlyEmail(who)) return json({ ok: true, email: who, demo: true });
+        }
 
         const auth0 = await requireStudent(request);
         if ("response" in auth0) return auth0.response;

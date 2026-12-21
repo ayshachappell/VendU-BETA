@@ -1,7 +1,6 @@
 /** Handles the emailed verification link when it lands on the site root.
  *  Works on desktop browsers and mobile in-app email browsers alike. */
 
-const RETURN_BUILD_KEY = "vendu_return_build";
 const STUDENT_KEY = { main: "vendu_student_v1", beta: "vendu_beta_student_v1" } as const;
 
 type Build = keyof typeof STUDENT_KEY;
@@ -17,16 +16,22 @@ function emailFromJwt(token: string): string | null {
   }
 }
 
+/** Which build the link asked for, read from the address only (never from a
+ *  value saved in the browser). Anything but an explicit build=main is Beta. */
 function targetBuild(params: URLSearchParams): Build {
-  const fromUrl = params.get("build");
-  if (fromUrl === "beta" || fromUrl === "main") return fromUrl;
-  try {
-    const stored = localStorage.getItem(RETURN_BUILD_KEY);
-    if (stored === "beta" || stored === "main") return stored;
-  } catch {
-    /* storage blocked */
-  }
-  return "main";
+  return params.get("build") === "main" ? "main" : "beta";
+}
+
+/** Page to open for this person. Main is owner/admin only (the server
+ *  enforces it too); tester addresses open the sample version of Beta. */
+function landingFor(build: Build, email: string): { build: Build; base: string } {
+  const e = email.trim().toLowerCase();
+  const founder = e === "ayshac@venduapp.com";
+  const owner = founder || e.endsWith("@integroservicegroup.com");
+  if (e.endsWith("@venduapp.com") && !founder)
+    return { build: "beta", base: "/beta/index.html?mode=demo" };
+  if (build === "main" && owner) return { build: "main", base: "/main/index.html" };
+  return { build: "beta", base: "/beta/index.html" };
 }
 
 /** Returns true when the URL was a verification return and navigation started. */
@@ -45,12 +50,16 @@ export function handleMagicLinkReturn(): boolean {
   const base = `/${build}/index.html`;
 
   const unlock = (email: string, forward?: string) => {
+    const to = landingFor(build, email);
     try {
-      localStorage.setItem(STUDENT_KEY[build], JSON.stringify({ email, at: Date.now(), build }));
+      localStorage.setItem(
+        STUDENT_KEY[to.build],
+        JSON.stringify({ email, at: Date.now(), build: to.build }),
+      );
     } catch {
       /* storage blocked */
     }
-    window.location.replace(`${base}#verified${forward ? `&${forward}` : ""}`);
+    window.location.replace(`${to.base}#verified${forward ? `&${forward}` : ""}`);
   };
 
   if (token) {

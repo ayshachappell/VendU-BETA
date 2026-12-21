@@ -15,3 +15,5 @@
 - Whole-account deletion and email moves live only in `src/lib/account-data.server.ts` and report failed steps, so self-service and admin can never diverge or hide a partial result.
 - API responses never carry another user's email; use the profile id (`peerId`, `ownerId`, `authorId`), because emails are private.
 - Generated Lovable Cloud files (`src/integrations/supabase/**`) are excluded from lint and formatting rather than edited.
+- Main is owner/admin only: `normalizeBuild` returns Main only for a proven owner (after `requireStudent`, or with the email passed) and `mainLockedResponse` refuses Main-page requests from anyone else, because the browser redirect alone is not a gate.
+- The sample (demo) version is chosen only by its address (`?mode=demo`), and `request()` in `vendu-api.js` refuses every live call there, so demo can never read or save live data and no saved browser value can switch modes.

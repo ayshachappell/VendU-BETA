@@ -5,6 +5,8 @@
   try { localStorage.removeItem("vendu_pending_pw"); sessionStorage.removeItem("vendu_pending_pw"); } catch (e) {}
 
   var SKEY = "vendu_session_v1";
+  /* The version to open comes from the page address, never from a saved value. */
+  try { localStorage.removeItem("vendu_return_build"); sessionStorage.removeItem("vendu_founder_mode"); } catch (e) {}
 
   /* ---- signed session (proof of identity for every write) ---- */
   function saveSession(session) {
@@ -64,7 +66,20 @@
     if (document.visibilityState === "visible") keepSessionAlive();
   });
 
+  /* Sample (demo) version: opened only by its own address (?mode=demo).
+     It runs on on-device sample data, so every call that would read or save
+     live data is refused here; only sign-in and the "who am I" check pass. */
+  function demoBlocked(path, body) {
+    if (!W.DEMO) return false;
+    if (/^\/api\/public\/(auth\/password|verify\/[a-z]+)$/.test(path)) return false;
+    if (path === "/api/public/profile" && body && body.action === "me") return false;
+    return true;
+  }
+
   function request(path, body, token, retried) {
+    if (demoBlocked(path, body)) {
+      return Promise.resolve({ ok: false, demo: true, message: "Demo: sample data only, nothing is saved." });
+    }
     var headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
     /* In the native shell the app is bundled locally, so API calls need the
@@ -81,6 +96,10 @@
         return r.json().catch(function () {
           return { ok: false, message: "Something went wrong. Try again." };
         }).then(function (data) {
+          /* Main is owner/admin only: the server sends everyone else to Beta. */
+          if (data && data.useBeta && !W.IS_NATIVE && location.pathname.indexOf("/beta") !== 0) {
+            location.replace("/beta/index.html");
+          }
           if (r.status === 401 && data && data.needsAuth && !retried) {
             return refreshSession().then(function (fresh) {
               if (!fresh) return data;
@@ -130,9 +149,6 @@
   };
 
   W.sendCode = function (email, build) {
-    try {
-      localStorage.setItem("vendu_return_build", build === "beta" ? "beta" : "main");
-    } catch (e) {}
     return post("/api/public/verify/send", {
       email: email,
       build: build,
@@ -266,11 +282,6 @@
     });
   };
   W.loginPassword = function (email, password, build) {
-    /* Remember which build asked for the link, so the emailed Verify link
-       can return to it (same as W.sendCode). */
-    try {
-      localStorage.setItem("vendu_return_build", build === "beta" ? "beta" : "main");
-    } catch (e) {}
     return post("/api/public/auth/password", {
       action: "login", email: email, password: password, build: build,
     }).then(function (res) {

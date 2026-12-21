@@ -127,15 +127,48 @@ export function buildFromRequest(request?: Request): Build | null {
   return null;
 }
 
-/** Build for this request. Order: the server setting, then the page address
- *  the request came from. The value in the body is only a fallback for
- *  callers with no page address (the bundled native shell, the site root). */
-export function normalizeBuild(raw: unknown, request?: Request): Build {
-  const forced = process.env["VENDU_BUILD"];
-  if (forced === "beta" || forced === "main") return forced;
+/** Main is owner/admin only until launch approval. requireStudent() records
+ *  here whether the signed-in caller of a request may use it. */
+const mainAllowed = new WeakMap<Request, boolean>();
+
+/** True when this company (owner/admin) address may use the Main build. */
+export function mayUseMain(email: string | null | undefined): boolean {
+  return !!email && isCeoEmail(String(email).trim().toLowerCase());
+}
+
+/** The build the request's page address names, or null when it names none. */
+function requestedBuild(raw: unknown, request?: Request): Build {
   const derived = buildFromRequest(request);
   if (derived) return derived;
-  return raw === "beta" ? "beta" : "main";
+  return raw === "main" ? "main" : "beta";
+}
+
+/** Build for this request. Order: the server setting, then the page address
+ *  the request came from. The value in the body is only a fallback for
+ *  callers with no page address (the bundled native shell, the site root).
+ *  Main is returned only for a proven owner/admin caller (pass `email`, or
+ *  call after requireStudent()); everyone else is always on Beta. */
+export function normalizeBuild(raw: unknown, request?: Request, email?: string | null): Build {
+  const forced = process.env["VENDU_BUILD"];
+  if (forced === "beta" || forced === "main") return forced;
+  if (requestedBuild(raw, request) !== "main") return "beta";
+  const allowed =
+    email !== undefined ? mayUseMain(email) : !!request && mainAllowed.get(request) === true;
+  return allowed ? "main" : "beta";
+}
+
+/** A ready 403 when a non-owner asks for Main from a Main page, else null. */
+export function mainLockedResponse(request: Request, email: string | null): Response | null {
+  if (process.env["VENDU_BUILD"] === "main") return null;
+  if (buildFromRequest(request) !== "main" || mayUseMain(email)) return null;
+  return json(
+    {
+      ok: false,
+      useBeta: true,
+      message: "The main app is not open yet. Opening the Beta app.",
+    },
+    403,
+  );
 }
 
 export function normalizeCode(raw: unknown): string | null {
@@ -422,6 +455,9 @@ export async function requireStudent(
       response: json({ ok: false, message: "Tester accounts only open the demo." }, 403),
     };
   }
+  mainAllowed.set(request, mayUseMain(email));
+  const locked = mainLockedResponse(request, email);
+  if (locked) return { response: locked };
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: stu } = await supabaseAdmin

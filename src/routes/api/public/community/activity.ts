@@ -38,11 +38,11 @@ export const Route = createFileRoute("/api/public/community/activity")({
         }
 
         const action = str(raw["action"], 32);
-        const build = normalizeBuild(raw["build"], request);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         const auth = await requireStudent(request);
         if ("response" in auth) return auth.response;
+        const build = normalizeBuild(raw["build"], request);
         const email = auth.email;
         const internal = isFounderEmail(email) || isCeoEmail(email);
         const homeDomain = await homeDomainFor(email);
