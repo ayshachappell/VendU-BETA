@@ -117,3 +117,10 @@ tool refuses bucket rows and would reject the whole file.
 - Now: root opens Beta unless the address says build=main AND the account is owner/admin. Server refuses Main-page requests from everyone else (`useBeta`). Demo has its own address `/beta/index.html?mode=demo` and its API layer refuses all live calls.
 - Checks: `bunx vitest run` (src/test/build-access.test.ts, 5 pass); /tmp browser run of 16 landings; tester live session refused on feed/vendor/profile save from Beta, Main and no page.
 - Not tested with real sessions: .edu student (two campuses), Founder, Integro admin. Emailed `?build=main` return link not exercised (needs the owner inbox).
+
+## Dec 21 20:00 UTC: Main hidden from non-owners (preview only, not published)
+- Owner decision: owner/admin = ayshac@integroservicegroup.com and ayshac@venduapp.com only. Other company addresses (info@) and addresses in the old settings lists can still sign in to Beta but no longer open Main or the admin console.
+- The Main page is no longer a public file. The server hands it out only to a browser holding a 12-hour owner pass, issued after the server proves the signed-in person is an owner/admin; everyone else gets a redirect to Beta. Owner door: sign in, then open `/app`.
+- Checks: `bunx vitest run` (9 pass). Server: anonymous, simulated students, real tester session, forged pass -> Main page refused (redirect to Beta); real Founder and Integro sessions -> pass issued, Main page served. Browser: 18 landings + mode labels.
+- Fixed on the way: privacy banner script error when a page redirects while loading (both builds).
+- Not checked: real .edu students (no confirmed test accounts); behaviour on the published site (not published). The other Main helper files (scripts, styles) are still public; they hold no student data and match Beta's.

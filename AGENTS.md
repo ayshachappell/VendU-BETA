@@ -16,4 +16,6 @@
 - API responses never carry another user's email; use the profile id (`peerId`, `ownerId`, `authorId`), because emails are private.
 - Generated Lovable Cloud files (`src/integrations/supabase/**`) are excluded from lint and formatting rather than edited.
 - Main is owner/admin only: `normalizeBuild` returns Main only for a proven owner (after `requireStudent`, or with the email passed) and `mainLockedResponse` refuses Main-page requests from anyone else, because the browser redirect alone is not a gate.
+- The Main page lives in `src/main-app/index.html` and is served only by `src/routes/main/$.ts` to a browser holding the owner pass (`src/lib/main-pass.server.ts`); never put it under `public/`, because a public file cannot be hidden from non-owners.
+- Owner/admin means `OWNER_ADMIN_EMAILS` only (`mayUseMain`), never a whole domain or a settings list, because Main and the admin console are for named people.
 - The sample (demo) version is chosen only by its address (`?mode=demo`), and `request()` in `vendu-api.js` refuses every live call there, so demo can never read or save live data and no saved browser value can switch modes.

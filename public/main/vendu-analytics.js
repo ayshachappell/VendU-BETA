@@ -191,6 +191,8 @@
     if (c.decided) { apply(); return; }
     /* Off until affirmative choice, in every region. */
     apply();
-    banner();
+    /* The page may still be loading (or leaving) when the region arrives. */
+    if (document.body) banner();
+    else document.addEventListener("DOMContentLoaded", function () { if (document.body) banner(); });
   });
 })();
