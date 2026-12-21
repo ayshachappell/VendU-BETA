@@ -375,6 +375,34 @@ export type Database = {
         }
         Relationships: []
       }
+      email_change_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          new_email: string
+          old_email: string
+          token_hash: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          new_email: string
+          old_email: string
+          token_hash: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          new_email?: string
+          old_email?: string
+          token_hash?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
       event_interests: {
         Row: {
           created_at: string
@@ -835,6 +863,7 @@ export type Database = {
           notify: NonNullable<Json>
           payments: NonNullable<Json>
           phone: string | null
+          phone_verified_at: string | null
           socials: NonNullable<Json>
           updated_at: string
           vendor_mode: boolean
@@ -853,6 +882,7 @@ export type Database = {
           notify?: NonNullable<Json>
           payments?: NonNullable<Json>
           phone?: string | null
+          phone_verified_at?: string | null
           socials?: NonNullable<Json>
           updated_at?: string
           vendor_mode?: boolean
@@ -870,6 +900,7 @@ export type Database = {
           notify?: NonNullable<Json>
           payments?: NonNullable<Json>
           phone?: string | null
+          phone_verified_at?: string | null
           socials?: NonNullable<Json>
           updated_at?: string
           vendor_mode?: boolean
@@ -965,6 +996,7 @@ export type Database = {
       }
       students: {
         Row: {
+          banned_at: string | null
           build: string
           created_at: string
           email: string
@@ -978,6 +1010,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          banned_at?: string | null
           build?: string
           created_at?: string
           email: string
@@ -990,6 +1023,7 @@ export type Database = {
           verified_at?: string
         }
         Update: {
+          banned_at?: string | null
           build?: string
           created_at?: string
           email?: string
@@ -1000,6 +1034,25 @@ export type Database = {
           school_domain?: string
           tier?: string
           verified_at?: string
+        }
+        Relationships: []
+      }
+      user_blocks: {
+        Row: {
+          blocked_email: string
+          blocker_email: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_email: string
+          blocker_email: string
+          created_at?: string
+        }
+        Update: {
+          blocked_email?: string
+          blocker_email?: string
+          created_at?: string
         }
         Relationships: []
       }

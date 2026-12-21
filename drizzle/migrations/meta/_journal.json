@@ -64,6 +64,13 @@
       "when": 1797873031157,
       "tag": "0008_add_comment_replies_and_vendor_boosted_at",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797878439498,
+      "tag": "0009_security_lockdown_dec20",
+      "breakpoints": true
     }
   ]
 }
