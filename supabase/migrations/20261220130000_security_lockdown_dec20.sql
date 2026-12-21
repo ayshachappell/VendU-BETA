@@ -83,6 +83,8 @@ create unique index if not exists content_reports_dedupe_uidx on public.content_
 create index if not exists verification_attempts_email_kind_created_idx on public.verification_attempts(email, kind, created_at desc);
 
 -- Storage: private bucket, service-role only (policies reviewed live before apply)
-insert into storage.buckets (id, name, public) values ('message-attachments','message-attachments',false)
-on conflict (id) do update set public = false;
+-- OMITTED for the live apply on 2026-12-21 (owner-approved): the bucket was verified private live beforehand,
+-- and bucket settings are managed by the storage tools, not by database updates.
+-- insert into storage.buckets (id, name, public) values ('message-attachments','message-attachments',false)
+-- on conflict (id) do update set public = false;
 alter table public.profiles add column if not exists phone_verified_at timestamptz;

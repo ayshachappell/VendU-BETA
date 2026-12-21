@@ -60,3 +60,40 @@ Sign-in accounts with no student record: help@integroservicegroup.com, test@scho
 - Build separation relies on the page address; full separation needs a separate address per build.
 - Frame/content headers for the app's static pages can only be confirmed on the live address after a publish.
 
+
+## Dec 21 (evening): backup and rollback plan for the live lockdown — recorded BEFORE applying
+Status: lockdown NOT applied yet. Step 1 (bringing main into this branch) must be done as a real merge on the
+code host first; the assistant is not permitted to merge or to copy database-history files by hand.
+
+### Live database state right now (read 2026-12-21 18:30 UTC)
+- 28 tables, 264 columns, 31 access rules, row security on for every table, 9 database updates applied
+  (the newest is main's "comment replies and storefront boost" update, which this branch's history lacks).
+- Rows: 6 student records, 3 profiles, 0 storefronts, 0 posts, 0 conversations, 0 messages, 0 deals,
+  0 referrals, 0 reviews, 0 bookings. No duplicate referrals or duplicate reports, so the new uniqueness rules will apply cleanly.
+- Attachments storage: one bucket, `message-attachments`, PRIVATE (verified). One read rule for conversation participants.
+- Direct access still open to app users today: signed-in users on all 28 tables in some form (full read/write on
+  students, conversations, messages, deals, bookings, reviews, referrals, events); anonymous users on 24 tables.
+- Not present yet: block table, email-change table, ban field, phone-verified field.
+
+### Exact file and version to apply
+`supabase/migrations/20261220130000_security_lockdown_dec20.sql` as committed on security-fix-dec20 on 2026-12-21.
+Storage line omitted (now commented out inside the file): it only re-set the attachments bucket to private.
+The bucket is already private live, and bucket settings are managed by the storage tools; the database update
+tool refuses bucket rows and would reject the whole file.
+
+### What changes
+- All 28 existing tables: row security kept on; every direct permission removed from anonymous and signed-in
+  app users; full access confirmed for the app's server.
+- New: `user_blocks` and `email_change_tokens` tables (server-only), `students.banned_at`, `profiles.phone_verified_at`.
+- New rules: one referral per referred address; one report per reporter per item per build; a lookup index on verification attempts.
+- No rows are changed or deleted. Existing access rules stay in place but stop mattering for app users.
+- Published app impact check: the published app's browser code never touches tables directly and its server uses
+  the server role everywhere, so it keeps working. One behaviour change: a repeated identical report or referral is now refused.
+
+### Rollback if the app breaks
+1. Fast path (no data loss): run `supabase/rollback/20261220130000_security_lockdown_dec20.rollback.sql` as a new
+   database update. It puts back the exact 52 permission lines that existed before. The additions are harmless and stay.
+2. Last resort: restore the daily backup from before the lockdown (More → Database → Manage → Backups). This also
+   reverts all data and structure written after that snapshot; export first. Owner must confirm a backup dated
+   before the apply exists — the assistant cannot see the backup list.
+3. Storage files are not part of backups or exports.
