@@ -31,6 +31,7 @@ describe("Main is owner/admin only", () => {
   it("only the two named owner/admin addresses count, not the whole company", () => {
     expect(INTEGRO).toBe("ayshac@integroservicegroup.com");
     expect(mayUseMain("info@integroservicegroup.com")).toBe(false);
+    expect(mayUseMain("help@integroservicegroup.com")).toBe(false);
     expect(mayUseMain("someone@integroservicegroup.com")).toBe(false);
     expect(mayUseMain("tests@venduapp.com")).toBe(false);
   });

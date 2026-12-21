@@ -15,103 +15,82 @@ export function normalizeEduEmail(raw: unknown): string | null {
   return email;
 }
 
-/** The only owner/admin addresses (owner decision 2026-12-21). Main and the
- *  admin console are open to these and nobody else: not other company
- *  addresses, not addresses added through settings, never tester addresses. */
+/* ------------------------------------------------------------------ *
+ * Access roster (owner decision 2026-12-21). Apart from .edu students,
+ * only the addresses named here can sign in. No whole domain and no
+ * settings list grants access any more.
+ * ------------------------------------------------------------------ */
+
+/** Founder/owner/admin: Main, admin console, live Beta. */
 export const OWNER_ADMIN_EMAILS: readonly string[] = [
   "ayshac@integroservicegroup.com",
   "ayshac@venduapp.com",
 ];
-
-/** Company domain whose addresses keep permanent access to both builds. */
-export const CEO_DOMAIN = "integroservicegroup.com";
-
-/** Explicit CEO addresses — permanent access, always labeled CEO. */
-export const CEO_EMAILS = [
-  "ayshac@integroservicegroup.com",
+/** Admin only: Main and the admin console, but not a Founder/owner. */
+export const ADMIN_EMAILS: readonly string[] = ["admin@venduapp.com"];
+/** Tester/demo only: no Main, no admin console, no live session. */
+export const TESTER_EMAILS: readonly string[] = ["test@venduapp.com", "tests@venduapp.com"];
+/** Sign-in removed by the owner, including .edu placeholders. The app
+ *  refuses these everywhere; their stored records are left untouched. */
+export const REMOVED_EMAILS: readonly string[] = [
   "info@integroservicegroup.com",
-  "ayshac@venduapp.com",
+  "help@integroservicegroup.com",
+  "test@school.edu",
+  "test@spelman.edu",
 ];
 
-/** The one and only Founder account. Signs in with a password (or an emailed
- *  code until one is set) and always uses the live app, never the demo. */
+const clean = (email: unknown) =>
+  String(email ?? "")
+    .trim()
+    .toLowerCase();
+
+/** Kept under its old name for callers: the owner addresses. */
+export const CEO_EMAILS = OWNER_ADMIN_EMAILS;
+
+/** The one Founder profile (all-school posting, Founder storefront). */
 export const FOUNDER_EMAIL = "ayshac@venduapp.com";
 export function isFounderEmail(email: string): boolean {
-  return (
-    String(email ?? "")
-      .trim()
-      .toLowerCase() === FOUNDER_EMAIL
-  );
+  return clean(email) === FOUNDER_EMAIL;
 }
 
-/**
- * CEO access. Every address ending in @integroservicegroup.com has permanent
- * access forever and is never purged. The optional CEO_EMAILS /
- * FOUNDER_EMAILS(_ADDITIONAL) env lists stay supported for invited testers on
- * other domains. Student (.edu) accounts never get permanent access.
- */
+/** Owner addresses: permanent access, never purged. */
 export function isCeoEmail(email: string): boolean {
-  if (CEO_EMAILS.includes(email)) return true;
-
-  const raw = [
-    process.env["CEO_EMAILS"] ?? "",
-    process.env["FOUNDER_EMAILS"] ?? "",
-    process.env["FOUNDER_EMAILS_ADDITIONAL"] ?? "",
-  ].join(",");
-  return raw
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(email);
+  return OWNER_ADMIN_EMAILS.includes(clean(email));
+}
+export function isAdminEmail(email: string): boolean {
+  return ADMIN_EMAILS.includes(clean(email));
+}
+/** Owner or admin: the people who may use Main and the admin console. */
+export function isStaffEmail(email: string): boolean {
+  return isCeoEmail(email) || isAdminEmail(email);
+}
+export function isRemovedEmail(email: string): boolean {
+  return REMOVED_EMAILS.includes(clean(email));
 }
 
-/** Any well-formed address, used before deciding whether .edu is required. */
-function normalizeAnyEmail(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const email = raw.trim().toLowerCase();
-  if (email.length < 6 || email.length > 254) return null;
-  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email)) return null;
-  if (BLOCKED_PREFIX.test(email)) return null;
-  return email;
-}
-
-/** Tester domain: demo-only access, never an admin and never a real student. */
-export const TESTER_DOMAIN = "venduapp.com";
+/** Tester addresses: demo-only access, never an admin and never a real student. */
 export function isTesterEmail(email: string): boolean {
-  return email.endsWith(`@${TESTER_DOMAIN}`) && !isFounderEmail(email);
+  return TESTER_EMAILS.includes(clean(email));
 }
 /** Demo-only accounts never get a live session and can never write live data. */
 export function isDemoOnlyEmail(email: string): boolean {
-  return isTesterEmail(
-    String(email ?? "")
-      .trim()
-      .toLowerCase(),
-  );
+  return isTesterEmail(email);
 }
 
-/** Company addresses (CEO / admin / tester domains) sign in with email only. */
+/** Named company addresses (owner, admin, tester) sign in with an emailed code. */
 export function isInternalEmail(email: string): boolean {
-  return isCeoEmail(email) || isTesterEmail(email);
+  return isStaffEmail(email) || isTesterEmail(email);
 }
 
-/** Same shape check as normalizeAnyEmail, but keeps admin@ style prefixes. */
-function normalizeInternalEmail(raw: unknown): string | null {
+/** A .edu student address or a named company address. Removed addresses and
+ *  every other non-.edu address are refused. */
+export function normalizeAccessEmail(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const email = raw.trim().toLowerCase();
   if (email.length < 6 || email.length > 254) return null;
-  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email)) return null;
-  return isInternalEmail(email) ? email : null;
-}
-
-/** A .edu student address, or a CEO / tester / invited-tester address. */
-export function normalizeAccessEmail(raw: unknown): string | null {
-  const edu = normalizeEduEmail(raw);
-  if (edu) return edu;
-  const internal = normalizeInternalEmail(raw);
-  if (internal) return internal;
-  const any = normalizeAnyEmail(raw);
-  if (!any) return null;
-  return isCeoEmail(any) || isTesterEmail(any) ? any : null;
+  if (isRemovedEmail(email)) return null;
+  if (isInternalEmail(email)) return email;
+  return normalizeEduEmail(email);
 }
 
 export function schoolDomain(email: string): string {
@@ -141,7 +120,7 @@ const mainAllowed = new WeakMap<Request, boolean>();
 
 /** True when this company (owner/admin) address may use the Main build. */
 export function mayUseMain(email: string | null | undefined): boolean {
-  return !!email && OWNER_ADMIN_EMAILS.includes(String(email).trim().toLowerCase());
+  return !!email && isStaffEmail(email);
 }
 
 /** The build the request's page address names, or null when it names none. */
@@ -330,15 +309,15 @@ export async function recordStudent(email: string, build: Build, gradYear: strin
     {
       email,
       school_domain:
-        isCeoEmail(email) || isTesterEmail(email)
+        isInternalEmail(email)
           ? INTERNAL_DEFAULT_CAMPUS_DOMAIN
           : schoolDomain(email),
       grad_year: gradYear,
       build,
       verified_at: now,
       last_active_at: now,
-      // Permanent-access flag (legacy column name). CEO addresses
-      // (@integroservicegroup.com) are never purged. This is NOT Charter
+      // Permanent-access flag (legacy column name). Owner addresses
+      // are never purged. This is NOT Charter
       // status: Charter is earned in-app by referring 3 vendors, .edu only.
       is_founder: isCeoEmail(email),
       ...(isFounderEmail(email) ? { tier: "founder" } : {}),

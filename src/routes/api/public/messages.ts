@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   isFounderEmail,
+  isRemovedEmail,
+  isStaffEmail,
   isTesterEmail,
   json,
   normalizeBuild,
@@ -296,7 +298,7 @@ export const Route = createFileRoute("/api/public/messages")({
         async function peerAllowed(peer: string, existingConversation = false): Promise<boolean> {
           if (!EMAIL.test(peer) || peer.includes("..") || peer === email) return false;
           if (isFounderEmail(peer) || isTesterEmail(peer)) return false;
-          if (!peer.endsWith(".edu") && !peer.endsWith("@integroservicegroup.com")) return false;
+          if (isRemovedEmail(peer) || (!peer.endsWith(".edu") && !isStaffEmail(peer))) return false;
           const { data: student } = await supabaseAdmin
             .from("students")
             .select("email,tier,school_domain")

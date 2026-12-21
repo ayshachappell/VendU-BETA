@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  isCeoEmail,
+  isStaffEmail,
   isFounderEmail,
   json,
   normalizeBuild,
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/api/public/report")({
         const auth = await requireStudent(request);
         if ("response" in auth) return auth.response;
         const email = auth.email;
-        const internal = isFounderEmail(email) || isCeoEmail(email);
+        const internal = isStaffEmail(email);
 
         let raw: Record<string, unknown>;
         try {

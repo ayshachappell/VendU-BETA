@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  isCeoEmail,
+  isStaffEmail,
   isFounderEmail,
   json,
   normalizeBuild,
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/api/public/community/activity")({
         if ("response" in auth) return auth.response;
         const build = normalizeBuild(raw["build"], request);
         const email = auth.email;
-        const internal = isFounderEmail(email) || isCeoEmail(email);
+        const internal = isStaffEmail(email);
         const homeDomain = await homeDomainFor(email);
         if (!homeDomain && !internal)
           return json({ ok: false, message: "Pick your campus first." }, 403);
