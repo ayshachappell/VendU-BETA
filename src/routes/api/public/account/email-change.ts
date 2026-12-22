@@ -4,6 +4,7 @@ import {
   logAttempt,
   normalizeEduEmail,
   passwordLogin,
+  EMAIL_CHANGE_KIND_PREFIX,
   rateLimited,
   requestEmailCode,
   requireStudent,
@@ -15,7 +16,7 @@ import { moveAccountEmail } from "@/lib/account-data.server";
 
 type Body = Record<string, unknown>;
 
-const PENDING = "change-email:";
+const PENDING = EMAIL_CHANGE_KIND_PREFIX;
 
 /**
  * Lets a student move their account to a different verified .edu address

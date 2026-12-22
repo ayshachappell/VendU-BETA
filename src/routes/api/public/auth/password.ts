@@ -14,6 +14,7 @@ import {
   normalizeAccessEmail,
   normalizeBuild,
   normalizePassword,
+  PASSWORD_RULE,
   passwordLogin,
   recordStudent,
   requireStudent,
@@ -94,7 +95,16 @@ export const Route = createFileRoute("/api/public/auth/password")({
           }
 
           const password = normalizePassword(body["password"]);
-          if (!password) return json({ ok: false, message: "Enter your email and password." }, 400);
+          if (!password)
+            return json(
+              {
+                ok: false,
+                message: body["password"]
+                  ? `Passwords are ${PASSWORD_RULE}. If yours is older, tap Forgot your password.`
+                  : "Enter your email and password.",
+              },
+              400,
+            );
           if (
             (await rateLimited(email, "login", 10, 3600000)) ||
             (await rateLimited(requestIp(request), "login-ip", 30, 3600000))
@@ -159,7 +169,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
         if (action === "set") {
           const password = normalizePassword(body["password"]);
           const confirm = normalizePassword(body["confirm"]);
-          if (!password) return json({ ok: false, message: "Use at least 8 characters." }, 400);
+          if (!password) return json({ ok: false, message: `Use ${PASSWORD_RULE}.` }, 400);
           if (password !== confirm)
             return json({ ok: false, message: "Both passwords have to match." }, 400);
           const result = await setPasswordWithToken(token, password);

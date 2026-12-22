@@ -272,6 +272,17 @@ export async function verifyEmailCode(email: string, token: string) {
 }
 
 /** Simple abuse guard: max 5 code requests per address per hour. */
+/** Kinds of logged attempt that mean "an email was sent to this address".
+ *  Everything else in the table (likes, posts, logins, bookings) is ordinary
+ *  app activity and must never count against the email limit. */
+export const EMAIL_SEND_KIND = "send";
+export const EMAIL_CHANGE_KIND_PREFIX = "change-email:";
+export function countsAsEmailSend(kind: string): boolean {
+  return kind === EMAIL_SEND_KIND || kind.startsWith(EMAIL_CHANGE_KIND_PREFIX);
+}
+
+/** At most 5 emails an hour to one address. Counts only emails actually
+ *  requested, so a busy student can still ask for a sign-in email. */
 export async function tooManyRequests(email: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -279,6 +290,7 @@ export async function tooManyRequests(email: string) {
     .from("verification_attempts")
     .select("id", { count: "exact", head: true })
     .eq("email", email)
+    .or(`kind.eq.${EMAIL_SEND_KIND},kind.like.${EMAIL_CHANGE_KIND_PREFIX}%`)
     .gte("created_at", since);
   return (count ?? 0) >= 5;
 }
@@ -493,10 +505,14 @@ export async function requireStudent(
  * password and simply logs in with it on any device from then on.
  * ------------------------------------------------------------------ */
 
+export const PASSWORD_RULE = "8+ characters with a letter, a number and a symbol";
+
+/** The one password rule, used at sign-up, password change and sign-in:
+ *  8-72 characters with a letter, a number and a symbol. */
 export function normalizePassword(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const pw = raw;
-  if (pw.length < 10 || pw.length > 72) return null;
+  if (pw.length < 8 || pw.length > 72) return null;
   if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw) || !/[^A-Za-z0-9]/.test(pw)) return null;
   return pw;
 }

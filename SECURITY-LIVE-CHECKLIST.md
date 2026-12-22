@@ -153,3 +153,8 @@ tool refuses bucket rows and would reject the whole file.
   Real check-only sessions: both owner addresses get the Main pass, the Main page, Beta profile and live feed; both testers get no pass, are redirected from Main and refused the live feed. Anonymous /beta, /main/index.html and /app all end on Beta with no page errors.
 - Rollback: restore admin@venduapp.com in `ADMIN_EMAILS` and take it off `REMOVED_EMAILS` (one commit to revert); the account would then be recreated at its next sign-in. The old empty records can be re-entered from the values above or restored from a backup taken before 20:43 UTC.
 - Still open: admin console needs the admin secret; real .edu students untested; not published, not merged to main.
+
+## Dec 22 16:10 UTC: password rule and sign-in email limit (preview only)
+- Password rule is now 8 to 72 characters with a letter, a number and a symbol, the same on the server and on every screen (sign-up, set/change, sign-in). Older passwords that do not meet it are sent to "Forgot your password".
+- The 5-an-hour email limit now counts only emails actually requested for that address. Before, every like, post or login in the last hour counted, so an active student was refused a sign-in email.
+- The server check left two attempt-counter rows for a made-up address (nobody-check@fvsu.edu); no account was created.
