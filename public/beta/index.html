@@ -98,7 +98,7 @@
      otherwise exit (standard native behavior). */
   if(NATIVE){try{var App=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App)||null;
     if(App&&App.addListener){App.addListener('backButton',function(e){if(e&&e.canGoBack){window.history.back();}else{try{App.exitApp();}catch(_e){}}});}}catch(e){}}
-  var B=NATIVE?'':'/beta/', V='v74';
+  var B=NATIVE?'':'/beta/', V='v75';
   var l=document.createElement('link');
   l.rel='stylesheet'; l.href=B+'vendu-shared.css?v='+V;
   document.head.appendChild(l);

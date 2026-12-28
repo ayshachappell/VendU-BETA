@@ -154,11 +154,22 @@
     return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(String(email || "").trim().toLowerCase());
   };
 
+  /* Where this sign-in is being asked from, so the emailed link can say where
+     to go back to: the installed app, the home-screen app or a browser. */
+  function askedFrom() {
+    try {
+      if (W.IS_NATIVE) return "app";
+      if ((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone) return "home";
+    } catch (e) {}
+    return "web";
+  }
+
   W.sendCode = function (email, build) {
     return post("/api/public/verify/send", {
       email: email,
       build: build,
       path: location.pathname,
+      from: askedFrom(),
     }).then(function (res) {
       if (res && res.ok && res.lookupToken) {
         try { localStorage.setItem("vendu_verify_lookup", res.lookupToken); } catch (e) {}
@@ -307,7 +318,7 @@
   };
   W.loginPassword = function (email, password, build) {
     return post("/api/public/auth/password", {
-      action: "login", email: email, password: password, build: build,
+      action: "login", email: email, password: password, build: build, from: askedFrom(),
     }).then(function (res) {
       if (res && res.ok && res.codeSent) {
         /* A link was emailed: keep the waiting ticket so this device unlocks

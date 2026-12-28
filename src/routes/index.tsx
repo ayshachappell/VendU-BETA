@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { handleMagicLinkReturn } from "@/lib/vendu-magic-link";
+import { useEffect, useState } from "react";
+import { handleMagicLinkReturn, type Elsewhere } from "@/lib/vendu-magic-link";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,11 +24,41 @@ export const Route = createFileRoute("/")({
 });
 
 function MainRedirect() {
+  const [elsewhere, setElsewhere] = useState<Elsewhere | null>(null);
   useEffect(() => {
     // A verification link lands here first — consume the token before leaving.
-    if (handleMagicLinkReturn()) return;
+    if (handleMagicLinkReturn(setElsewhere)) return;
     window.location.replace("/beta/index.html");
   }, []);
+  /* The link was asked for somewhere else (the app, or another browser): that
+     place is signed in, not this one. */
+  if (elsewhere) {
+    const inApp = elsewhere.from !== "web";
+    return (
+      <main
+        className="flex min-h-screen items-center justify-center px-6 text-center"
+        style={{ backgroundColor: "#331174", color: "#ffffff" }}
+      >
+        <div className="max-w-sm">
+          <h1 className="text-2xl font-bold">You&rsquo;re confirmed ✓</h1>
+          <p className="mt-3 text-base">
+            {inApp
+              ? "Go back to The VendU App where you started. It opens by itself in a few seconds."
+              : "Go back to the browser where you started. It opens by itself in a few seconds."}
+          </p>
+          <p className="mt-2 text-sm opacity-80">You can close this page.</p>
+          <button
+            type="button"
+            onClick={elsewhere.signInHere}
+            className="mt-8 inline-flex min-h-11 items-center px-3 text-sm font-semibold underline"
+            style={{ color: "#ffffff" }}
+          >
+            {inApp ? "Can\u2019t get back to the app? Sign in here instead" : "Sign in here instead"}
+          </button>
+        </div>
+      </main>
+    );
+  }
   return (
     <main
       className="flex min-h-screen items-center justify-center px-6 text-center"

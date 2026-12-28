@@ -33,8 +33,54 @@ function landingFor(build: Build, email: string): { build: Build; base: string }
   return { build: "beta", base: "/beta/index.html" };
 }
 
-/** Returns true when the URL was a verification return and navigation started. */
-export function handleMagicLinkReturn(): boolean {
+export type LinkFrom = "app" | "home" | "web";
+
+/** The address on the waiting ticket this browser holds, if it asked for a link. */
+export function ticketEmail(ticket: string | null): string | null {
+  try {
+    const part = (ticket ?? "").split(".")[0];
+    if (!part) return null;
+    const payload = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/"))) as {
+      email?: unknown;
+    };
+    return typeof payload.email === "string" ? payload.email.trim().toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sign-in happens where it was asked for. A pressed link signs in the browser
+ * it opened in only when that browser asked for it, or when nothing is
+ * waiting for it (for example a school-email change). Otherwise the place
+ * that asked is signed in and this page only says where to go back to.
+ */
+export function signsInHere(input: {
+  linkEmail: string;
+  ticketEmail: string | null;
+  waiting: LinkFrom | null;
+}): boolean {
+  if (input.ticketEmail && input.ticketEmail === input.linkEmail.trim().toLowerCase()) return true;
+  return input.waiting === null;
+}
+
+function heldTicketEmail(): string | null {
+  try {
+    return ticketEmail(localStorage.getItem("vendu_verify_lookup"));
+  } catch {
+    return null;
+  }
+}
+
+function waitingFrom(raw: unknown): LinkFrom | null {
+  return raw === "app" || raw === "home" || raw === "web" ? raw : null;
+}
+
+export type Elsewhere = { from: LinkFrom; signInHere: () => void };
+
+/** Returns true when the URL was a verification return and it is being handled.
+ *  `onElsewhere` is called when the sign-in belongs to another app or browser. */
+export function handleMagicLinkReturn(onElsewhere?: (e: Elsewhere) => void): boolean {
   if (typeof window === "undefined") return false;
   const hash = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
   const query = new URLSearchParams(window.location.search);
@@ -47,6 +93,20 @@ export function handleMagicLinkReturn(): boolean {
 
   const build = targetBuild(query.has("build") ? query : hash);
   const base = `/${build}/index.html`;
+
+  const settle = (email: string, waiting: LinkFrom | null, forward?: string) => {
+    if (!onElsewhere || !waiting || signsInHere({ linkEmail: email, ticketEmail: heldTicketEmail(), waiting })) {
+      unlock(email, forward);
+      return;
+    }
+    // Keep the one-time sign-in out of the address bar while the page waits.
+    try {
+      window.history.replaceState(null, "", window.location.pathname);
+    } catch {
+      /* ignore */
+    }
+    onElsewhere({ from: waiting, signInHere: () => unlock(email, forward) });
+  };
 
   const unlock = (email: string, forward?: string) => {
     const to = landingFor(build, email);
@@ -77,8 +137,9 @@ export function handleMagicLinkReturn(): boolean {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, build }),
       })
-        .catch(() => undefined)
-        .finally(() => unlock(email, forward));
+        .then((r) => r.json() as Promise<{ waiting?: unknown }>)
+        .then((r) => settle(email, waitingFrom(r?.waiting), forward))
+        .catch(() => unlock(email, forward));
       return true;
     }
   }
@@ -94,9 +155,9 @@ export function handleMagicLinkReturn(): boolean {
         build,
       }),
     })
-      .then((r) => r.json() as Promise<{ ok?: boolean; email?: string }>)
+      .then((r) => r.json() as Promise<{ ok?: boolean; email?: string; waiting?: unknown }>)
       .then((r) => {
-        if (r?.ok && r.email) unlock(r.email);
+        if (r?.ok && r.email) settle(r.email, waitingFrom(r.waiting));
         else window.location.replace(`${base}?verify=expired`);
       })
       .catch(() => window.location.replace(`${base}?verify=expired`));

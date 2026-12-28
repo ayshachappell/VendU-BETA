@@ -81,7 +81,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
               ok: true,
               email,
               codeSent: true,
-              lookupToken: await issueLinkWaitToken(email),
+              lookupToken: await issueLinkWaitToken(email, body["from"]),
             });
           }
 
@@ -96,7 +96,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
               email,
               internal: true,
               codeSent: true,
-              lookupToken: await issueLinkWaitToken(email),
+              lookupToken: await issueLinkWaitToken(email, body["from"]),
             });
           }
 
@@ -109,7 +109,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
               email,
               internal: true,
               codeSent: true,
-              lookupToken: await issueLinkWaitToken(email),
+              lookupToken: await issueLinkWaitToken(email, body["from"]),
             });
           }
 

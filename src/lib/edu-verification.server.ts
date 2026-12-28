@@ -214,9 +214,64 @@ export function mayHandOffSession(input: {
 
 /** Record that a sign-in link was emailed and give the asking device its
  *  private waiting ticket. */
-export async function issueLinkWaitToken(email: string): Promise<string> {
+export async function issueLinkWaitToken(email: string, from?: unknown): Promise<string> {
   await logAttempt(email, LINK_SENT_KIND);
+  try {
+    await logAttempt(email, `${LINK_FROM_KIND_PREFIX}${normalizeLinkFrom(from)}`);
+  } catch {
+    /* only the "go back to ..." wording depends on this */
+  }
   return createVerificationLookupToken(email);
+}
+
+/** Where a sign-in link was asked for: the installed phone app, the app saved
+ *  to a home screen, or a browser. Only used to word the "go back" message. */
+export type LinkFrom = "app" | "home" | "web";
+const LINK_FROM_KIND_PREFIX = "link-from:";
+export function normalizeLinkFrom(raw: unknown): LinkFrom {
+  return raw === "app" || raw === "home" ? raw : "web";
+}
+
+/**
+ * Is a device still waiting for this address's emailed link, and where was it
+ * asked from? Pure rule: the newest request counts, unless it was already
+ * handed its sign-in or is older than the waiting window.
+ */
+export function waitingRequest(
+  rows: { kind: string; at: number }[],
+  now: number,
+): LinkFrom | null {
+  const sent = rows
+    .filter((r) => r.kind === LINK_SENT_KIND && now - r.at <= LOOKUP_TOKEN_MS)
+    .sort((a, b) => b.at - a.at)[0];
+  if (!sent) return null;
+  if (rows.some((r) => r.kind.startsWith(HANDOFF_KIND_PREFIX) && r.at >= sent.at)) return null;
+  const from = rows
+    .filter((r) => r.kind.startsWith(LINK_FROM_KIND_PREFIX) && r.at >= sent.at - 5000)
+    .sort((a, b) => a.at - b.at)[0];
+  return normalizeLinkFrom(from?.kind.slice(LINK_FROM_KIND_PREFIX.length));
+}
+
+/** Looks up whether a device is waiting for this address's link (see
+ *  waitingRequest). Call it before recording the press. */
+export async function findWaitingRequest(email: string): Promise<LinkFrom | null> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("verification_attempts")
+      .select("kind,created_at")
+      .eq("email", email)
+      .gte("created_at", new Date(Date.now() - LOOKUP_TOKEN_MS - 60000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) return null;
+    return waitingRequest(
+      (data ?? []).map((r) => ({ kind: r.kind, at: Date.parse(r.created_at) })),
+      Date.now(),
+    );
+  } catch {
+    return null;
+  }
 }
 
 /** Record that the emailed sign-in link for this address was pressed. */

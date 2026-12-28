@@ -3,6 +3,7 @@ import {
   emailFromAccessToken,
   json,
   normalizeAccessEmail,
+  findWaitingRequest,
   normalizeBuild,
   recordLinkPressed,
   recordStudent,
@@ -34,8 +35,11 @@ export const Route = createFileRoute("/api/public/verify/confirm")({
           typeof gradYearRaw === "string" && /^\d{4}$/.test(gradYearRaw) ? gradYearRaw : null;
         await recordStudent(email, normalizeBuild(body["build"], request, email), gradYear);
         // Lets the device that asked for the link unlock too.
+        const waiting = await findWaitingRequest(email);
         await recordLinkPressed(email);
-        return withMainPass(json({ ok: true, email }), email);
+        /* `waiting` says a device asked for this link and is still waiting: the
+           sign-in belongs there, wherever the link itself was opened. */
+        return withMainPass(json({ ok: true, email, waiting }), email);
       },
     },
   },
