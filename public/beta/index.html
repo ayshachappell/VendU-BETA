@@ -98,7 +98,7 @@
      otherwise exit (standard native behavior). */
   if(NATIVE){try{var App=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App)||null;
     if(App&&App.addListener){App.addListener('backButton',function(e){if(e&&e.canGoBack){window.history.back();}else{try{App.exitApp();}catch(_e){}}});}}catch(e){}}
-  var B=NATIVE?'':'/beta/', V='v73';
+  var B=NATIVE?'':'/beta/', V='v74';
   var l=document.createElement('link');
   l.rel='stylesheet'; l.href=B+'vendu-shared.css?v='+V;
   document.head.appendChild(l);
@@ -2257,7 +2257,7 @@ function onboarding(){
         }catch(e){}
         return false;
       }
-      var _lp=setInterval(function(){if(checkLinkLogin())clearInterval(_lp);},2500);
+      var _lp=setInterval(function(){if(checkLinkLogin()){clearInterval(_lp);return;}try{if(window.VendU&&VendU.checkVerified&&state.eduEmail)VendU.checkVerified(state.eduEmail).then(function(ok){if(ok)checkLinkLogin();});}catch(e){}},2500);
       window.addEventListener('storage',function(){checkLinkLogin();});
       window.addEventListener('focus',function(){checkLinkLogin();});
       document.getElementById('eduBack').onclick=function(){state.pwLogin=false;state.pwCodeSent=false;state.eduErr='';state.obStep=0;render();};

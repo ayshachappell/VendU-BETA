@@ -4,6 +4,7 @@ import {
   json,
   normalizeAccessEmail,
   normalizeBuild,
+  recordLinkPressed,
   recordStudent,
 } from "@/lib/edu-verification.server";
 import { withMainPass } from "@/lib/main-pass.server";
@@ -29,6 +30,8 @@ export const Route = createFileRoute("/api/public/verify/link")({
         const email = raw ? normalizeAccessEmail(raw) : null;
         if (!email) return json({ ok: false, message: "That link is no longer valid." }, 401);
         await recordStudent(email, normalizeBuild(body["build"], request, email), null);
+        // Lets the device that asked for the link unlock too.
+        await recordLinkPressed(email);
         return withMainPass(json({ ok: true, email }), email);
       },
     },

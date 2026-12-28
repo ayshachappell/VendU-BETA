@@ -3,6 +3,7 @@ import {
   internalCodeRequest,
   internalCodeVerify,
   isInternalEmail,
+  issueLinkWaitToken,
   isFounderEmail,
   isDemoOnlyEmail,
   isVerifiedStudent,
@@ -76,7 +77,12 @@ export const Route = createFileRoute("/api/public/auth/password")({
               return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
             const r = await internalCodeRequest(email, back);
             if (!r.ok) return json({ ok: false, message: "Could not send a code right now." }, 502);
-            return json({ ok: true, email, codeSent: true });
+            return json({
+              ok: true,
+              email,
+              codeSent: true,
+              lookupToken: await issueLinkWaitToken(email),
+            });
           }
 
           /* The Founder signs in with a password; with the box left empty we
@@ -85,14 +91,26 @@ export const Route = createFileRoute("/api/public/auth/password")({
             await logAttempt(email, "login");
             const result = await internalCodeRequest(email, back);
             if (!result.ok) return json({ ok: false, message: result.message }, 401);
-            return json({ ok: true, email, internal: true, codeSent: true });
+            return json({
+              ok: true,
+              email,
+              internal: true,
+              codeSent: true,
+              lookupToken: await issueLinkWaitToken(email),
+            });
           }
 
           if (isInternalEmail(email) && !isFounderEmail(email)) {
             await logAttempt(email, "login");
             const result = await internalCodeRequest(email, back);
             if (!result.ok) return json({ ok: false, message: result.message }, 401);
-            return json({ ok: true, email, internal: true, codeSent: true });
+            return json({
+              ok: true,
+              email,
+              internal: true,
+              codeSent: true,
+              lookupToken: await issueLinkWaitToken(email),
+            });
           }
 
           const password = normalizePassword(body["password"]);

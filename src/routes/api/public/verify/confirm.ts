@@ -4,6 +4,7 @@ import {
   json,
   normalizeAccessEmail,
   normalizeBuild,
+  recordLinkPressed,
   recordStudent,
 } from "@/lib/edu-verification.server";
 import { withMainPass } from "@/lib/main-pass.server";
@@ -32,6 +33,8 @@ export const Route = createFileRoute("/api/public/verify/confirm")({
         const gradYear =
           typeof gradYearRaw === "string" && /^\d{4}$/.test(gradYearRaw) ? gradYearRaw : null;
         await recordStudent(email, normalizeBuild(body["build"], request, email), gradYear);
+        // Lets the device that asked for the link unlock too.
+        await recordLinkPressed(email);
         return withMainPass(json({ ok: true, email }), email);
       },
     },

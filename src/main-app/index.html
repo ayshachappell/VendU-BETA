@@ -85,7 +85,7 @@
   /* The sample (demo) version lives at the Beta address only. */
   if(/[?&]mode=demo(&|$)/.test(location.search)){location.replace('/beta/index.html?mode=demo');}
   window.VendU=window.VendU||{};window.VendU.DEMO=false;
-  var B='/main/', V='v73';
+  var B='/main/', V='v74';
   var l=document.createElement('link');
   l.rel='stylesheet'; l.href=B+'vendu-shared.css?v='+V;
   document.head.appendChild(l);
@@ -2256,7 +2256,7 @@ function onboarding(){
         }catch(e){}
         return false;
       }
-      var _lp=setInterval(function(){if(checkLinkLogin())clearInterval(_lp);},2500);
+      var _lp=setInterval(function(){if(checkLinkLogin()){clearInterval(_lp);return;}try{if(window.VendU&&VendU.checkVerified&&state.eduEmail)VendU.checkVerified(state.eduEmail).then(function(ok){if(ok)checkLinkLogin();});}catch(e){}},2500);
       window.addEventListener('storage',function(){checkLinkLogin();});
       window.addEventListener('focus',function(){checkLinkLogin();});
       document.getElementById('eduBack').onclick=function(){state.pwLogin=false;state.pwCodeSent=false;state.eduErr='';state.obStep=0;render();};

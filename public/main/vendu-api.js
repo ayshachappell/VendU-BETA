@@ -216,6 +216,22 @@
     var lookupToken = "";
     try { lookupToken = localStorage.getItem("vendu_verify_lookup") || ""; } catch (e) {}
     return post("/api/public/verify/lookup", { lookupToken: lookupToken, email: email }).then(function (res) {
+      /* The emailed link was pressed (on this or another device): the server
+         signs in the device that asked for it. */
+      if (res && res.ok && res.verified && res.email && (res.session || res.demo)) {
+        try {
+          localStorage.removeItem("vendu_verify_lookup");
+        } catch (e) {}
+        if (res.demo) {
+          /* Tester addresses only ever open the sample version. */
+          try { localStorage.setItem("vendu_beta_student_v1", JSON.stringify({ email: res.email, at: Date.now(), build: "beta" })); } catch (e) {}
+          if (!W.DEMO) location.replace("/beta/index.html?mode=demo#verified");
+          return false;
+        }
+        saveSession(res.session);
+        try { localStorage.setItem(KEY, JSON.stringify({ email: res.email, at: Date.now(), build: location.pathname.indexOf("/main") === 0 ? "main" : "beta" })); } catch (e) {}
+        return true;
+      }
       if (res && res.verified && session() && (session().access_token || session().refresh_token)) {
         try { localStorage.removeItem("vendu_verify_lookup"); } catch (e) {}
         return true;
@@ -289,6 +305,12 @@
     return post("/api/public/auth/password", {
       action: "login", email: email, password: password, build: build,
     }).then(function (res) {
+      if (res && res.ok && res.codeSent) {
+        /* A link was emailed: keep the waiting ticket so this device unlocks
+           when the link is pressed. Nothing is signed in yet. */
+        try { if (res.lookupToken) localStorage.setItem("vendu_verify_lookup", res.lookupToken); } catch (e) {}
+        return res;
+      }
       if (res && res.ok) {
         saveSession(res.session);
         try {

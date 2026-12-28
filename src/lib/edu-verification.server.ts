@@ -174,7 +174,8 @@ export async function createVerificationLookupToken(email: string): Promise<stri
   const payload = Buffer.from(
     JSON.stringify({
       email,
-      exp: Date.now() + 15 * 60 * 1000,
+      iat: Date.now(),
+      exp: Date.now() + LOOKUP_TOKEN_MS,
       nonce: randomBytes(16).toString("hex"),
     }),
   ).toString("base64url");
@@ -184,6 +185,123 @@ export async function createVerificationLookupToken(email: string): Promise<stri
 
 /** Validate a verification lookup token and return its bound address. */
 export async function emailFromVerificationLookupToken(token: unknown): Promise<string | null> {
+  return (await readVerificationLookupToken(token))?.email ?? null;
+}
+
+const LOOKUP_TOKEN_MS = 15 * 60 * 1000;
+export const LINK_SENT_KIND = "link-sent";
+export const LINK_PRESSED_KIND = "link-pressed";
+const HANDOFF_KIND_PREFIX = "handoff:";
+
+/**
+ * Should the waiting device be signed in? Only when the emailed link was
+ * pressed after this device asked for it, this device made the most recent
+ * request for that address, and its request has not been used already.
+ */
+export function mayHandOffSession(input: {
+  requestedAt: number;
+  pressedAt: number | null;
+  latestRequestAt: number | null;
+  alreadyUsed: boolean;
+}): boolean {
+  const slack = 5000; // clock difference between the app server and the database
+  if (input.alreadyUsed || input.pressedAt === null) return false;
+  if (input.pressedAt < input.requestedAt - slack) return false;
+  if (input.latestRequestAt !== null && input.latestRequestAt > input.requestedAt + slack)
+    return false;
+  return true;
+}
+
+/** Record that a sign-in link was emailed and give the asking device its
+ *  private waiting ticket. */
+export async function issueLinkWaitToken(email: string): Promise<string> {
+  await logAttempt(email, LINK_SENT_KIND);
+  return createVerificationLookupToken(email);
+}
+
+/** Record that the emailed sign-in link for this address was pressed. */
+export async function recordLinkPressed(email: string): Promise<void> {
+  try {
+    await logAttempt(email, LINK_PRESSED_KIND);
+  } catch {
+    /* the pressing device still signs in; only the hand-off is skipped */
+  }
+}
+
+/**
+ * Called by the waiting device. Returns a fresh session for it once the
+ * emailed link has been pressed anywhere, or null. Each waiting ticket works
+ * once. Tester addresses never receive a live session.
+ */
+export async function redeemLinkWaitToken(
+  token: unknown,
+): Promise<
+  | null
+  | { email: string; demo: true }
+  | { email: string; session: { access_token: string; refresh_token: string; expires_at: number } }
+> {
+  const ticket = await readVerificationLookupToken(token);
+  if (!ticket || !ticket.nonce || !ticket.iat) return null;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const since = new Date(ticket.iat - 60000).toISOString();
+  const usedKind = `${HANDOFF_KIND_PREFIX}${ticket.nonce}`;
+  const { data, error } = await supabaseAdmin
+    .from("verification_attempts")
+    .select("kind,created_at")
+    .eq("email", ticket.email)
+    .in("kind", [LINK_SENT_KIND, LINK_PRESSED_KIND, usedKind])
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) return null;
+  const at = (kind: string) => {
+    const row = (data ?? []).find((r) => r.kind === kind);
+    return row ? Date.parse(row.created_at) : null;
+  };
+  if (
+    !mayHandOffSession({
+      requestedAt: ticket.iat,
+      pressedAt: at(LINK_PRESSED_KIND),
+      latestRequestAt: at(LINK_SENT_KIND),
+      alreadyUsed: at(usedKind) !== null,
+    })
+  )
+    return null;
+  await logAttempt(ticket.email, usedKind);
+  if (isDemoOnlyEmail(ticket.email)) return { email: ticket.email, demo: true };
+
+  // A one-time sign-in made by the server for this address, used immediately.
+  const { data: link, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+    type: "magiclink",
+    email: ticket.email,
+  });
+  const hashed = link?.properties?.hashed_token;
+  if (linkError || !hashed) return null;
+  const { url, key } = authBase();
+  const res = await fetch(`${url}/auth/v1/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: key },
+    body: JSON.stringify({ type: "magiclink", token_hash: hashed }),
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_at?: number;
+  };
+  if (!res.ok || !body.access_token) return null;
+  return {
+    email: ticket.email,
+    session: {
+      access_token: body.access_token,
+      refresh_token: body.refresh_token ?? "",
+      expires_at: body.expires_at ?? 0,
+    },
+  };
+}
+
+async function readVerificationLookupToken(
+  token: unknown,
+): Promise<{ email: string; iat: number; nonce: string } | null> {
   if (typeof token !== "string" || token.length > 2048) return null;
   const [payload, signature, extra] = token.split(".");
   if (!payload || !signature || extra) return null;
@@ -202,9 +320,18 @@ export async function emailFromVerificationLookupToken(token: unknown): Promise<
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
       email?: unknown;
       exp?: unknown;
+      iat?: unknown;
+      nonce?: unknown;
     };
     if (typeof parsed.exp !== "number" || parsed.exp < Date.now()) return null;
-    return normalizeAccessEmail(parsed.email);
+    const email = normalizeAccessEmail(parsed.email);
+    if (!email) return null;
+    return {
+      email,
+      iat: typeof parsed.iat === "number" ? parsed.iat : 0,
+      nonce:
+        typeof parsed.nonce === "string" && /^[0-9a-f]{32}$/.test(parsed.nonce) ? parsed.nonce : "",
+    };
   } catch {
     return null;
   }
