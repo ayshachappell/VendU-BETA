@@ -28,10 +28,10 @@ async function db(): Promise<Loose> {
   return supabaseAdmin as unknown as Loose;
 }
 
-function participantFilter(email: string): string {
-  const safe = email.replace(/"/g, "");
-  return `participant_a_email.eq."${safe}",participant_b_email.eq."${safe}"`;
-}
+/** The two columns that can name a person in a conversation. Each is matched
+ *  with an exact comparison, never a hand-built filter string, so no character
+ *  in an address can widen the match to someone else's conversations. */
+const PARTICIPANT_COLUMNS = ["participant_a_email", "participant_b_email"] as const;
 
 /** Find and remove the sign-in account for an address. */
 async function deleteSignIn(email: string): Promise<boolean> {
@@ -84,11 +84,13 @@ export async function deleteAccountEverywhere(rawEmail: string): Promise<{ faile
     }
   };
 
-  const [eventIds, conversationIds, vendorIds] = await Promise.all([
+  const [eventIds, conversationsA, conversationsB, vendorIds] = await Promise.all([
     ids("events lookup", d.from("campus_events").select("id").eq("creator_email", email)),
-    ids("messages lookup", d.from("conversations").select("id").or(participantFilter(email))),
+    ids("messages lookup", d.from("conversations").select("id").eq(PARTICIPANT_COLUMNS[0], email)),
+    ids("messages lookup", d.from("conversations").select("id").eq(PARTICIPANT_COLUMNS[1], email)),
     ids("storefront lookup", d.from("vendors").select("id").eq("owner_email", email)),
   ]);
+  const conversationIds = [...new Set([...conversationsA, ...conversationsB])];
 
   // Private attachments first, while the message rows still name them.
   if (conversationIds.length) {
@@ -241,12 +243,27 @@ export async function moveAccountEmail(
 
   // Conversations keep their two people in sorted order, so re-sort each pair.
   try {
-    const { data, error } = await d
-      .from("conversations")
-      .select("id,participant_a_email,participant_b_email,participant_a_name,participant_b_name")
-      .or(participantFilter(previous));
-    if (error) failed.push("conversations");
-    for (const c of data ?? []) {
+    const found = await Promise.all(
+      PARTICIPANT_COLUMNS.map((column) =>
+        d
+          .from("conversations")
+          .select(
+            "id,participant_a_email,participant_b_email,participant_a_name,participant_b_name",
+          )
+          .eq(column, previous),
+      ),
+    );
+    if (found.some((r) => r.error)) failed.push("conversations");
+    const seen = new Set<string>();
+    const rows = found
+      .flatMap((r) => r.data ?? [])
+      .filter((c) => {
+        const id = String(c["id"] ?? "");
+        if (!id || seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      });
+    for (const c of rows) {
       const a = String(c["participant_a_email"] ?? "").toLowerCase();
       const b = String(c["participant_b_email"] ?? "").toLowerCase();
       const people = [

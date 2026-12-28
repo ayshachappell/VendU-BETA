@@ -387,7 +387,29 @@
   W.hideConversation = function (conversationId, build) { return W.messageAction({ action: "hide", conversationId: conversationId, build: build }); };
   W.createMessageTransaction = function (payload) { payload.action = "createTransaction"; return W.messageAction(payload); };
   W.messageTransactionAction = function (payload) { payload.action = "transactionAction"; return W.messageAction(payload); };
-  W.messageAttachmentUrl = function (conversationId, path, build) { return W.messageAction({ action: "attachmentUrl", conversationId: conversationId, path: path, build: build }); };
+  /* Private attachments are fetched as the signed-in person each time; the
+     server never hands out a link that could outlive their access. */
+  W.messageAttachmentFile = function (conversationId, path, build) {
+    if (W.DEMO) return Promise.resolve(null);
+    var body = JSON.stringify({
+      action: "attachmentFile", conversationId: conversationId, path: path,
+      build: build || W.BUILD || (location.pathname.indexOf("/beta") === 0 ? "beta" : "main"),
+    });
+    function go(token, retried) {
+      if (!token) return Promise.resolve(null);
+      return fetch((W.API_BASE || "") + "/api/public/messages", {
+        referrerPolicy: "same-origin", method: "POST", cache: "no-store",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: body,
+      }).then(function (r) {
+        if (r.status === 401 && !retried) return refreshSession().then(function (t) { return go(t, true); });
+        return r.ok ? r.blob() : null;
+      });
+    }
+    var s = session();
+    return (s && s.access_token ? go(s.access_token, false) : refreshSession().then(function (t) { return go(t, true); }))
+      .catch(function () { return null; });
+  };
 
   /* ---- account deletion (only ever deletes the signed-in student) ---- */
   W.deleteAccount = function (build) {

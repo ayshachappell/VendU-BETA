@@ -952,7 +952,10 @@ export const Route = createFileRoute("/api/public/messages")({
           });
         }
 
-        if (action === "attachmentUrl") {
+        /* The file itself is sent only to a signed-in participant, on every
+           open. No shareable link is ever issued, so access ends the moment an
+           account is banned or removed. */
+        if (action === "attachmentFile") {
           if (rateLimited(`${email}:attachment`, 60, 60_000))
             return json({ ok: false, message: "Too many requests. Wait a moment." }, 429);
           const path = str(raw["path"], 500);
@@ -966,18 +969,27 @@ export const Route = createFileRoute("/api/public/messages")({
           }
           const { data: ref, error: refError } = await supabaseAdmin
             .from("conversation_messages")
-            .select("id")
+            .select("attachment")
             .eq("conversation_id", conversationId)
             .eq("attachment->>path", path)
             .limit(1);
-          if (!refError && !ref?.length)
+          const meta = publicAttachment(ref?.[0]?.attachment, build, conversationId);
+          const fileType = meta && "path" in meta ? String(meta.type ?? "") : "";
+          const fileName = meta && "path" in meta ? String(meta.name ?? "") : "";
+          if (refError || !fileType || !fileName)
             return json({ ok: false, message: "Attachment not found." }, 404);
-          const { data, error } = await supabaseAdmin.storage
+          const { data: file, error } = await supabaseAdmin.storage
             .from("message-attachments")
-            .createSignedUrl(path, 300, { download: true });
-          if (error || !data?.signedUrl)
-            return json({ ok: false, message: "Attachment not found." }, 404);
-          return json({ ok: true, url: data.signedUrl });
+            .download(path);
+          if (error || !file) return json({ ok: false, message: "Attachment not found." }, 404);
+          return new Response(await file.arrayBuffer(), {
+            headers: {
+              "Content-Type": fileType,
+              "Content-Disposition": `attachment; filename="${fileName.replace(/[^\w.\- ]/g, "_")}"`,
+              "X-Content-Type-Options": "nosniff",
+              "Cache-Control": "no-store, private",
+            },
+          });
         }
 
         if (action === "createTransaction") {

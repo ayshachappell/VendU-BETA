@@ -22,6 +22,7 @@ import {
   signOutEverywhere,
   rateLimited,
   requestIp,
+  requesterKey,
   touchStudent,
 } from "@/lib/edu-verification.server";
 import { withMainPass } from "@/lib/main-pass.server";
@@ -71,7 +72,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
              code, and no live session is ever issued for them. */
           if (isDemoOnlyEmail(email)) {
             // Demo entry requires proof of mailbox ownership via emailed code.
-            if (await rateLimited(email, "demo", 5, 3600000))
+            if (await rateLimited(await requesterKey(email, request), "demo", 5, 3600000))
               return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
             const r = await internalCodeRequest(email, back);
             if (!r.ok) return json({ ok: false, message: "Could not send a code right now." }, 502);
@@ -106,7 +107,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
               400,
             );
           if (
-            (await rateLimited(email, "login", 10, 3600000)) ||
+            (await rateLimited(await requesterKey(email, request), "login", 10, 3600000)) ||
             (await rateLimited(requestIp(request), "login-ip", 30, 3600000))
           )
             return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
@@ -140,7 +141,7 @@ export const Route = createFileRoute("/api/public/auth/password")({
           const email = normalizeAccessEmail(body["email"]);
           if (
             await rateLimited(
-              String(body["email"] ?? "").toLowerCase(),
+              await requesterKey(String(body["email"] ?? "").slice(0, 254), request),
               "internal-verify",
               10,
               3600000,

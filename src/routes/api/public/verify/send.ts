@@ -6,7 +6,9 @@ import {
   mainLockedResponse,
   normalizeAccessEmail,
   requestEmailCode,
-  tooManyRequests,
+  rateLimited,
+  requestIp,
+  requesterKey,
 } from "@/lib/edu-verification.server";
 
 export const Route = createFileRoute("/api/public/verify/send")({
@@ -28,7 +30,11 @@ export const Route = createFileRoute("/api/public/verify/send")({
         }
         const locked = mainLockedResponse(request, email);
         if (locked) return locked;
-        if (await tooManyRequests(email)) {
+        // Counted per requester, so nobody can use up another student's emails.
+        if (
+          (await rateLimited(await requesterKey(email, request), "send-from", 5, 3600000)) ||
+          (await rateLimited(requestIp(request), "send-ip", 20, 3600000))
+        ) {
           return json(
             { ok: false, message: "Too many codes requested. Try again in an hour." },
             429,

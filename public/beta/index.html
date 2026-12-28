@@ -48,7 +48,7 @@
     return 'https://'+u.replace(/^\/+/,'');
   }
   function safeImg(u){
-    u=clean(u);if(!u)return '';
+    u=clean(u);if(!u||/["'<>`\\]/.test(u))return '';
     if(/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/i.test(u))return u;
     if(/^blob:/i.test(u))return u;
     var v=safeUrl(u);return v==='#'?'':v;
@@ -98,7 +98,7 @@
      otherwise exit (standard native behavior). */
   if(NATIVE){try{var App=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App)||null;
     if(App&&App.addListener){App.addListener('backButton',function(e){if(e&&e.canGoBack){window.history.back();}else{try{App.exitApp();}catch(_e){}}});}}catch(e){}}
-  var B=NATIVE?'':'/beta/', V='v72';
+  var B=NATIVE?'':'/beta/', V='v73';
   var l=document.createElement('link');
   l.rel='stylesheet'; l.href=B+'vendu-shared.css?v='+V;
   document.head.appendChild(l);
@@ -1431,7 +1431,7 @@ function detail(id){
   const DEMO_SHOTS=['https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=700&q=70','https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=700&q=70','https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=700&q=70','https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=700&q=70'];
   const demoOn=!!(state.tester||state.tourActive||state.demoContent);
   const sfv=state.sfView||(function(){try{return localStorage.getItem('vendu_sfview')||'';}catch(e){return '';}})()||'window';
-  const tag=(t,p)=>(t||p)?`<div class="wtag"><span class="wt">${t||''}</span>${p?`<span class="wp">${p}</span>`:''}</div>`:'';
+  const tag=(t,p)=>(t||p)?`<div class="wtag"><span class="wt">${esc(t||'')}</span>${p?`<span class="wp">${esc(p)}</span>`:''}</div>`:'';
   let items=[];
   const fpage=!!(h.founder||(h.me&&state.isFounder));
   if(h.gallery&&h.gallery.length&&fpage){items=h.gallery.map(g=>({src:g.src,fit:g.fit||'cover',t:'',p:'',link:g.link||'',desc:g.desc||g.label||''}));}
@@ -1455,9 +1455,9 @@ function detail(id){
     else cta=`<button class="btn btn-primary" id="mePrev" style="background:${safeColor(c)};color:${tc};display:flex;align-items:center;justify-content:center;gap:7px">${icon(cal,18)} Book appointment</button>`;
     cta=`<button class="btn btn-ghost" onclick="toast('Students see Save and Message here.')">${bkIcon}</button><button class="btn btn-ghost" onclick="toast('Students see Save and Message here.')">${icon(chat,20)}</button>`+cta;
   }else{const bm=h.bm||0;
-    if(bm===2)cta=`<button class="btn btn-ghost ${saved?'on':''}" id="saveBtn">${bkIcon}</button><button class="btn btn-primary" id="msgBtn" style="background:${safeColor(c)};color:${tc};display:flex;align-items:center;justify-content:center;gap:7px">${icon(chat,18)} Message ${fn}</button>`;
+    if(bm===2)cta=`<button class="btn btn-ghost ${saved?'on':''}" id="saveBtn">${bkIcon}</button><button class="btn btn-primary" id="msgBtn" style="background:${safeColor(c)};color:${tc};display:flex;align-items:center;justify-content:center;gap:7px">${icon(chat,18)} Message ${esc(fn)}</button>`;
     else if(bm===1)cta=`<button class="btn btn-ghost ${saved?'on':''}" id="saveBtn">${bkIcon}</button><button class="btn btn-ghost" id="msgBtn">${icon(chat,20)}</button><a class="btn btn-primary" id="bookLink" href="${esc(linkUrl(h.link))}" target="_blank" rel="noopener noreferrer" style="background:${safeColor(c)};color:${tc};text-decoration:none;text-align:center;line-height:1.6">Book on their site ↗</a>`;
-    else cta=`<button class="btn btn-ghost ${saved?'on':''}" id="saveBtn">${bkIcon}</button><button class="btn btn-ghost" id="msgBtn">${icon(chat,20)}</button><button class="btn btn-primary" id="bookBtn" style="background:${safeColor(c)};color:${tc};display:flex;align-items:center;justify-content:center;gap:7px">${icon(cal,18)} Book ${fn}</button>`;}
+    else cta=`<button class="btn btn-ghost ${saved?'on':''}" id="saveBtn">${bkIcon}</button><button class="btn btn-ghost" id="msgBtn">${icon(chat,20)}</button><button class="btn btn-primary" id="bookBtn" style="background:${safeColor(c)};color:${tc};display:flex;align-items:center;justify-content:center;gap:7px">${icon(cal,18)} Book ${esc(fn)}</button>`;}
   if(fpage)cta=`<button class="btn btn-ghost ${saved?'on':''}" id="saveBtn">${bkIcon}</button>`;
   screen.innerHTML=`<div class="fade">
     <div class="storefront" style="--profile-color:${safeColor(c)}">
@@ -1467,13 +1467,13 @@ function detail(id){
       </div>
     </div>
     <div class="shop-sign" style="--profile-color:${safeColor(c)}">
-      <div class="av-wrap"><div class="detail-av" data-zoom-photo="${h.avatar||''}" style="${avStyle}">${h.me&&h.avatar?'':h.init}</div>${isLive(h)?'<span class="livedot"></span>':''}</div>
+      <div class="av-wrap"><div class="detail-av" data-zoom-photo="${esc(safeImg(h.avatar))}" style="${avStyle}">${esc(h.me&&h.avatar?'':h.init)}</div>${isLive(h)?'<span class="livedot"></span>':''}</div>
       <div><div class="store-name" style="font-size:20px;color:var(--ink)">${brandName(h.name)}${h.v?CHECK:''}</div>
       <div class="store-sub store-identity-handle" style="color:var(--mist)">${esc(h.me?(primarySocial()||h.cat):(vendorSocial(h)||h.cat))}${h.me||!distText(h)?'':` · ${pin} ${esc(distText(h))}`}</div><div class="store-badges">${vendorPills(h)}${pillFor(h)}</div></div>
     </div>
     <div class="socialrow">${socialHTML}</div>
     <div class="sfview"><button data-sfv="grid" class="${sfv==='grid'?'on':''}">Grid view</button><button data-sfv="window" class="${sfv==='window'?'on':''}">Window view</button></div><div class="windows ${sfv==='grid'?'grid':''}">${windows}</div>
-    <div class="statrow"><div class="stat"><div class="n">${esc(h.rating)}${h.me?'':'★'}</div><div class="l">${h.reviews} reviews</div></div><div class="stat"><div class="n">${h.jobs}${h.me?'':'+'}</div><div class="l">jobs done</div></div><div class="stat"><div class="n">${esc(h.since)}</div><div class="l">on campus</div></div></div>
+    <div class="statrow"><div class="stat"><div class="n">${esc(h.rating)}${h.me?'':'★'}</div><div class="l">${esc(h.reviews)} reviews</div></div><div class="stat"><div class="n">${esc(h.jobs)}${h.me?'':'+'}</div><div class="l">jobs done</div></div><div class="stat"><div class="n">${esc(h.since)}</div><div class="l">on campus</div></div></div>
     <div class="detail-body">
       <div class="block-t">About</div><div class="block-p">${esc(h.bio)}</div>
       <div class="block-t">Services & prices</div>${emptySvc?`<div class="prompt">Add your services under <b>Set up your storefront</b> and they show here.</div>`:svcs.filter(s=>s[0]).map(s=>`<div class="svc"><span>${esc(s[0])}</span><span class="p">${esc(s[1])}</span></div>`).join('')}
@@ -1747,19 +1747,19 @@ function userProfile(){
   var comms=COMM.filter(function(c){return c.campus===state.campus.id && c.members.some(function(m){return m.name===u.name;});});
   var listings=[].concat(GOODS,REQUESTS).filter(function(x){return (x.by===u.name||x.who===u.name)&&x.campus===state.campus.id;});
   var mutual=comms.filter(function(c){return commJoined(c.key)&&!isMe;});
-  var profilePhoto=(isMe&&state.avatar)?state.avatar:(vendor&&vendor.avatar||'');var av=profilePhoto?cssBg(profilePhoto):'background:'+(u.col||state.themeColor);
-  var h='<div class="topbar hdr-purple profile-header viewed-profile-header" style="--profile-color:'+(u.col||state.themeColor)+'"><button class="viewed-profile-back" id="upBack">\u2039 Back</button><div class="wordmark header-logo go viewed-profile-brand">'+WMFULL+'<span class="beta-mark">BETA</span></div></div>';
-  h+='<div class="enter viewed-profile" style="--profile-color:'+(u.col||state.themeColor)+'">';
-  h+='<div class="profile-hero viewed-profile-hero"><div class="store-row"><div class="up-av-wrap"><div class="up-av" data-zoom-photo="'+profilePhoto+'" style="'+av+'">'+(profilePhoto?'':u.init)+'</div>'+(isMe?'<button class="avatar-camera" data-change-avatar="1" aria-label="Change profile photo">'+icon(CAMERA,13)+'</button>':(isLive(vendor)?'<span class="livedot"></span>':''))+'</div><div class="viewed-profile-copy"><div class="up-name">'+profileNameMarkup(u.name)+'</div><div class="up-sub">'+(isMe?identityLine():(vendorSocial(vendor)||'\u2713 Verified student'))+'</div><div class="up-meta">\u00b7 '+CAMP()+' \u00b7 '+(vendor?'Vendor':'Student')+(yr?' \u00b7 Class of \u2019'+yr.slice(2):'')+'</div><div class="up-badges">'+(vendor?vendorPills(vendor):'')+commPills(u.name,2)+'</div></div></div></div>';
-  if(!isMe){h+='<button class="submit" id="upMsg" style="background:var(--violet)">\u2709\uFE0F Message '+u.name.split(' ')[0]+'</button>';}
-  if(vendor){h+='<button class="submit" id="upStore" style="background:var(--card);color:var(--ink);border:1px solid var(--line);margin-top:10px">🏪 View '+vendor.name+'\u2019s storefront</button>';}
-  if(mutual.length){h+='<div class="up-mutual">🤝 You\u2019re both in '+mutual.map(function(c){return c.name;}).join(', ')+'</div>';}
+  var profilePhoto=safeImg((isMe&&state.avatar)?state.avatar:(vendor&&vendor.avatar||''));var upCol=safeColor(u.col||state.themeColor);var av=profilePhoto?cssBg(profilePhoto):'background:'+upCol;
+  var h='<div class="topbar hdr-purple profile-header viewed-profile-header" style="--profile-color:'+upCol+'"><button class="viewed-profile-back" id="upBack">\u2039 Back</button><div class="wordmark header-logo go viewed-profile-brand">'+WMFULL+'<span class="beta-mark">BETA</span></div></div>';
+  h+='<div class="enter viewed-profile" style="--profile-color:'+upCol+'">';
+  h+='<div class="profile-hero viewed-profile-hero"><div class="store-row"><div class="up-av-wrap"><div class="up-av" data-zoom-photo="'+esc(profilePhoto)+'" style="'+av+'">'+esc(profilePhoto?'':u.init)+'</div>'+(isMe?'<button class="avatar-camera" data-change-avatar="1" aria-label="Change profile photo">'+icon(CAMERA,13)+'</button>':(isLive(vendor)?'<span class="livedot"></span>':''))+'</div><div class="viewed-profile-copy"><div class="up-name">'+profileNameMarkup(u.name)+'</div><div class="up-sub">'+(isMe?identityLine():(vendorSocial(vendor)||'\u2713 Verified student'))+'</div><div class="up-meta">\u00b7 '+CAMP()+' \u00b7 '+(vendor?'Vendor':'Student')+(yr?' \u00b7 Class of \u2019'+yr.slice(2):'')+'</div><div class="up-badges">'+(vendor?vendorPills(vendor):'')+commPills(u.name,2)+'</div></div></div></div>';
+  if(!isMe){h+='<button class="submit" id="upMsg" style="background:var(--violet)">\u2709\uFE0F Message '+esc(String(u.name).split(' ')[0])+'</button>';}
+  if(vendor){h+='<button class="submit" id="upStore" style="background:var(--card);color:var(--ink);border:1px solid var(--line);margin-top:10px">🏪 View '+esc(vendor.name)+'\u2019s storefront</button>';}
+  if(mutual.length){h+='<div class="up-mutual">🤝 You\u2019re both in '+esc(mutual.map(function(c){return c.name;}).join(', '))+'</div>';}
   h+='<div class="sec-h" style="margin:18px 0 8px">Communities</div>';
   if(!comms.length){h+='<div class="empty" style="padding:18px 0">Not in any communities yet.</div>';}
-  else{h+='<div class="up-chips">'+comms.map(function(c){return '<div class="up-chip" data-opencomm="'+c.key+'">'+esc(c.emoji)+' '+esc(c.name)+'</div>';}).join('')+'</div>';}
+  else{h+='<div class="up-chips">'+comms.map(function(c){return '<div class="up-chip" data-opencomm="'+esc(c.key)+'">'+esc(c.emoji)+' '+esc(c.name)+'</div>';}).join('')+'</div>';}
   h+='<div class="sec-h" style="margin:18px 0 8px">'+(isMe?'Your ':'')+'Market listings</div>';
   if(!listings.length){h+='<div class="empty" style="padding:18px 0">No active listings.</div>';}
-  else{h+=listings.map(function(x){var isReq=x.txt!=null;return '<div class="up-listing"><div class="up-lic">'+(isReq?'🙋':(x.emoji||'📦'))+'</div><div style="flex:1;min-width:0"><div class="up-lt">'+(isReq?x.txt:x.name)+'</div><div class="up-lm">'+(isReq?(x.barter?'Open to barter':'Looking for'):x.price+' \u00b7 '+x.tag)+'</div></div></div>';}).join('');}
+  else{h+=listings.map(function(x){var isReq=x.txt!=null;return '<div class="up-listing"><div class="up-lic">'+esc(isReq?'🙋':(x.emoji||'📦'))+'</div><div style="flex:1;min-width:0"><div class="up-lt">'+esc(isReq?x.txt:x.name)+'</div><div class="up-lm">'+(isReq?(x.barter?'Open to barter':'Looking for'):esc(x.price)+' \u00b7 '+esc(x.tag))+'</div></div></div>';}).join('');}
   h+='</div>';
   screen.innerHTML=h;
   document.getElementById('upBack').onclick=function(){if(state.messageReturn)return returnFromMessageProfile();state.userView=null;render();};
@@ -1782,7 +1782,7 @@ function communityHTML(){
   h+=intros.map(function(x){return '<div class="card" style="display:block"><div style="display:flex;gap:11px;align-items:flex-start"><div class="avatar" style="width:40px;height:40px;font-size:15px;flex:0 0 auto;background:'+color(x.c)+'">'+x.who.charAt(0)+'</div><div><div class="gp-author" data-user="'+esc(x.who)+'\u241f'+x.who.charAt(0)+'\u241f'+x.c+'" style="font-weight:700;font-size:14px;cursor:pointer">'+esc(x.who)+'</div><div style="font-size:13.5px;color:var(--ink);line-height:1.5;margin-top:2px">'+esc(x.text)+'</div></div></div></div>';}).join('');
   // Communities (organizations + groups)
   var comms=COMM.filter(function(c){return c.campus===cid;});
-  function commRow(c){var on=commJoined(c.key);return '<div class="card orgcard" style="display:block"><div style="display:flex;gap:12px;align-items:center;cursor:pointer" data-opencomm="'+c.key+'"><div class="org-emoji">'+esc(c.emoji)+'</div><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14.5px">'+esc(c.name)+'</div><div style="font-size:12px;color:var(--mist)">'+esc(c.type)+' \u00b7 '+c.members.length+' members</div><div style="font-size:13px;color:var(--ink);line-height:1.45;margin-top:4px">'+esc(c.blurb)+'</div></div><div class="chev-r">'+icon('<path d="m9 18 6-6-6-6"/>',18)+'</div></div><button class="joinbtn '+(on?'on':'')+'" data-joincomm="'+c.key+'">'+(on?'\u2713 Joined \u00b7 leave':'Join')+'</button></div>';}
+  function commRow(c){var on=commJoined(c.key);return '<div class="card orgcard" style="display:block"><div style="display:flex;gap:12px;align-items:center;cursor:pointer" data-opencomm="'+esc(c.key)+'"><div class="org-emoji">'+esc(c.emoji)+'</div><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14.5px">'+esc(c.name)+'</div><div style="font-size:12px;color:var(--mist)">'+esc(c.type)+' \u00b7 '+c.members.length+' members</div><div style="font-size:13px;color:var(--ink);line-height:1.45;margin-top:4px">'+esc(c.blurb)+'</div></div><div class="chev-r">'+icon('<path d="m9 18 6-6-6-6"/>',18)+'</div></div><button class="joinbtn '+(on?'on':'')+'" data-joincomm="'+c.key+'">'+(on?'\u2713 Joined \u00b7 leave':'Join')+'</button></div>';}
   h+='<div class="sec-h">Campus organizations</div>';
   h+=comms.filter(function(c){return c.official;}).map(commRow).join('');
   h+='<div class="sec-h" style="display:flex;justify-content:space-between;align-items:center">Groups & circles <span class="newgroup-btn" data-newgroup="1">\uFF0B New group</span></div>';
@@ -2598,7 +2598,7 @@ function wireMessageTools(th){
   var ml=document.getElementById('moreLocation');if(ml)ml.onclick=function(){if(!navigator.geolocation)return toast('Location is unavailable.');navigator.geolocation.getCurrentPosition(function(p){var u='https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude;sendThreadMessage(th,{kind:'location',body:'📍 Shared location',attachment:{url:u,label:'Open map'}});},function(){toast('Location permission was not granted.');});};
   var mc=document.getElementById('moreContact');if(mc)mc.onclick=function(){var c=prompt('Enter a name and phone number to share:');if(c)sendThreadMessage(th,{kind:'contact',body:'👤 '+c,attachment:{label:c}});};
   if(voice)voice.onclick=async function(){if(!navigator.mediaDevices||!window.MediaRecorder)return toast('Voice recording is not supported on this device.');if(voice.dataset.recording==='1'){window._venduRecorder.stop();voice.dataset.recording='0';voice.textContent='🎤';return;}try{var stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[],rec=new MediaRecorder(stream);window._venduRecorder=rec;rec.ondataavailable=function(e){parts.push(e.data);};rec.onstop=function(){stream.getTracks().forEach(function(t){t.stop();});var blob=new Blob(parts,{type:rec.mimeType||'audio/webm'}),file=new File([blob],'voice-message.webm',{type:blob.type});fileData(file,function(p){sendThreadMessage(th,p);});};rec.start();voice.dataset.recording='1';voice.textContent='■';toast('Recording — tap stop to send.');}catch(e){toast('Microphone permission was not granted.');}};
-  screen.querySelectorAll('[data-attachment]').forEach(function(el){el.onclick=function(){var meta=(th.msgs||[]).map(function(x){return x[2]&&x[2].attachment;}).filter(function(a){return a&&a.path===el.dataset.attachment;})[0];if(meta&&meta.url){var _u=safeUrl(meta.url);if(_u!=='#')window.open(_u,'_blank','noopener,noreferrer');return;}if(!el.dataset.attachment)return;VendU.messageAttachmentUrl(th.serverId,el.dataset.attachment,BUILD).then(function(r){if(r&&r.url){var _u2=safeUrl(r.url);if(_u2!=='#')window.open(_u2,'_blank','noopener,noreferrer');}});};});
+  screen.querySelectorAll('[data-attachment]').forEach(function(el){el.onclick=function(){var meta=(th.msgs||[]).map(function(x){return x[2]&&x[2].attachment;}).filter(function(a){return a&&a.path===el.dataset.attachment;})[0];if(meta&&meta.url){var _u=safeUrl(meta.url);if(_u!=='#')window.open(_u,'_blank','noopener,noreferrer');return;}if(!el.dataset.attachment)return;VendU.messageAttachmentFile(th.serverId,el.dataset.attachment,BUILD).then(function(file){if(!file){toast('That file could not be opened.');return;}var _u2=URL.createObjectURL(file),_a=document.createElement('a');_a.href=_u2;_a.download=String((meta&&meta.name)||'attachment').replace(/[^\w.\- ]/g,'_');_a.rel='noopener';document.body.appendChild(_a);_a.click();_a.remove();setTimeout(function(){URL.revokeObjectURL(_u2);},60000);});};});
 }
 function openGifPicker(th){
   var more=document.getElementById('msgMore');if(more)more.hidden=true;

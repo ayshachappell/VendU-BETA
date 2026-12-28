@@ -158,3 +158,11 @@ tool refuses bucket rows and would reject the whole file.
 - Password rule is now 8 to 72 characters with a letter, a number and a symbol, the same on the server and on every screen (sign-up, set/change, sign-in). Older passwords that do not meet it are sent to "Forgot your password".
 - The 5-an-hour email limit now counts only emails actually requested for that address. Before, every like, post or login in the last hour counted, so an active student was refused a sign-in email.
 - The server check left two attempt-counter rows for a made-up address (nobody-check@fvsu.edu); no account was created.
+
+## Dec 28 16:25 UTC: selected security issues (preview only, v73)
+- Sign-in, code-check, sign-in email and admin sign-in limits are counted per requester (hashed address + network), plus a per-network cap. A stranger typing someone else's email only uses up their own tries. No email or network address is stored in the counter.
+- Looking up whether an address is verified no longer marks that account as active; activity is recorded only after a proven sign-in.
+- Storefront and viewed-profile screens (Beta and Main) escape every stored value; picture addresses with quotes, brackets or spaces are refused on save, on read and on screen.
+- Account deletion and email moves find a person's conversations with exact matches on each participant column, never a hand-built filter.
+- Private message attachments are sent by the server to the signed-in participant on each open. No shareable link is issued any more, so a banned account loses access at once.
+- Not checked: opening an attachment inside the phone-app shell, and a real ban, because there is no confirmed student test account.

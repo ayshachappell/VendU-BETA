@@ -8,6 +8,7 @@ import {
   rateLimited,
   recordStudent,
   requestIp,
+  requesterKey,
   verifyEmailCode,
 } from "@/lib/edu-verification.server";
 
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/api/public/verify/check")({
         if (!code) return json({ ok: false, message: "Enter the 6-digit code." }, 400);
 
         if (
-          (await rateLimited(email, "check", 10, 3600000)) ||
+          (await rateLimited(await requesterKey(email, request), "check", 10, 3600000)) ||
           (await rateLimited(requestIp(request), "check-ip", 30, 3600000))
         )
           return json({ ok: false, message: "Too many attempts. Try again later." }, 429);

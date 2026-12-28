@@ -373,9 +373,9 @@ export async function isVerifiedStudent(email: string): Promise<boolean> {
     .select("email")
     .eq("email", email)
     .maybeSingle();
-  if (!data) return false;
-  await touchStudent(email);
-  return true;
+  // Read-only: a public caller naming someone else's address must never
+  // change that account. Activity is recorded only after sign-in is proven.
+  return !!data;
 }
 
 /** Exchange the parameters carried by an emailed sign-in link for a session.
@@ -497,6 +497,7 @@ export async function requireStudent(
       ),
     };
   }
+  await touchStudent(email);
   return { email };
 }
 
@@ -544,6 +545,22 @@ export async function rateLimited(
     return false;
   }
 }
+/**
+ * Attempt counter for one address as seen from one requester. Limits on
+ * public sign-in steps are counted per requester, never per address alone, so
+ * a stranger who types someone else's email can only use up their own tries.
+ * Stored hashed: no email or network address is kept in the counter.
+ */
+export async function requesterKeyFrom(email: string, ip: string): Promise<string> {
+  const raw = `${String(email).trim().toLowerCase()}|${ip}`;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  return `rk:${hex.slice(0, 40)}`;
+}
+export function requesterKey(email: string, request: Request): Promise<string> {
+  return requesterKeyFrom(email, requestIp(request));
+}
+
 export function requestIp(request: Request): string {
   return (
     request.headers.get("cf-connecting-ip") ||

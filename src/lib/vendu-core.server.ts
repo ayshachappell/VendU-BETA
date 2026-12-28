@@ -11,8 +11,15 @@ export function str(v: unknown, max = 400): string {
 export function cleanUrl(v: unknown, max = 2000): string | null {
   const s = str(v, max);
   if (!s) return null;
-  if (/^https:\/\//i.test(s) || /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s)) return s;
-  return null;
+  // Nothing that could close an attribute, a style value or a tag may be stored.
+  if (/["'<>`\\\s]/.test(s)) return null;
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(s)) return s;
+  if (!/^https:\/\//i.test(s)) return null;
+  try {
+    return new URL(s).protocol === "https:" ? s : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The campus a student belongs to, from their email domain. */

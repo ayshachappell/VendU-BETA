@@ -6,6 +6,7 @@ import {
   rateLimited,
   requestEmailCode,
   requestIp,
+  requesterKey,
   verifyEmailCode,
 } from "@/lib/edu-verification.server";
 import { adminEmailFromToken, issueAdminToken } from "@/lib/admin-session.server";
@@ -37,12 +38,13 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
         // --- sign in -------------------------------------------------------
         if (action === "login") {
           const email = str(raw["email"], 254).toLowerCase();
-          if (
-            (await rateLimited(email || "unknown", "admin-login", 5, 3600000)) ||
-            (await rateLimited(requestIp(request), "admin-ip", 20, 3600000))
-          )
+          if (await rateLimited(requestIp(request), "admin-ip", 20, 3600000))
             return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
+          // Not an administrator: same reply, nothing recorded against the address.
           if (!email || !mayUseMain(email)) return json({ ok: true });
+          // Counted per requester, so a stranger cannot use up an admin's tries.
+          if (await rateLimited(await requesterKey(email, request), "admin-login", 5, 3600000))
+            return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
           const res = await requestEmailCode(email);
           if (!res.ok) return json({ ok: false, message: res.message }, 429);
           return json({ ok: true });
@@ -51,7 +53,7 @@ export const Route = createFileRoute("/api/public/admin/moderate")({
         if (action === "loginVerify") {
           const email = str(raw["email"], 254).toLowerCase();
           const code = str(raw["code"], 10).replace(/\D/g, "");
-          if (await rateLimited(email || "unknown", "admin-verify", 10, 3600000))
+          if (await rateLimited(await requesterKey(email, request), "admin-verify", 10, 3600000))
             return json({ ok: false, message: "Too many attempts. Try again later." }, 429);
           if (!email || !mayUseMain(email))
             return json({ ok: false, message: "That code didn't work." }, 401);
